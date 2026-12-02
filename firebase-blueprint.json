@@ -1,0 +1,919 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Maps an anonymous device authentication UID to its active household membership.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the device.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "householdId": {
+          "type": "string",
+          "description": "Active household document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "description": "Device role within the household.",
+          "enum": ["owner", "member"]
+        },
+        "deviceLabel": {
+          "type": "string",
+          "description": "Human-friendly label for the smartphone.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["uid", "householdId", "role", "deviceLabel", "createdAt", "updatedAt"]
+    },
+    "Household": {
+      "title": "Household",
+      "description": "Shared household kitchen workspace owned and accessed by paired devices.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique household identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the household.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "UID of the device that created the household.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Bounded list (max 5) of authorized member UIDs for query verification."
+        },
+        "memberCount": {
+          "type": "integer",
+          "description": "Current number of active devices in the household (1 to 5)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["id", "name", "ownerUid", "memberUids", "memberCount", "createdAt", "updatedAt"]
+    },
+    "HouseholdMember": {
+      "title": "HouseholdMember",
+      "description": "Device membership record inside a household.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the member device.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "householdId": {
+          "type": "string",
+          "description": "Parent household ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "description": "Member role within the household.",
+          "enum": ["owner", "member"]
+        },
+        "deviceLabel": {
+          "type": "string",
+          "description": "Human-friendly device name.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "inviteTokenId": {
+          "type": "string",
+          "description": "Single-use invitation token redeemed when joining.",
+          "minLength": 12,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the device joined."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["uid", "householdId", "role", "deviceLabel", "joinedAt", "updatedAt"]
+    },
+    "InvitationToken": {
+      "title": "InvitationToken",
+      "description": "High-entropy, expiring, single-use invitation token for pairing a second device.",
+      "type": "object",
+      "properties": {
+        "tokenId": {
+          "type": "string",
+          "description": "Unguessable pairing token identifier.",
+          "minLength": 12,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "householdId": {
+          "type": "string",
+          "description": "Target household ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "householdName": {
+          "type": "string",
+          "description": "Target household display name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdByUid": {
+          "type": "string",
+          "description": "UID of the household member who generated the invite.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "description": "Token lifecycle state.",
+          "enum": ["active", "used", "revoked"]
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Expiration timestamp after which the token cannot be redeemed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "usedByUid": {
+          "type": "string",
+          "description": "UID of the device that redeemed the token.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "usedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the token was redeemed."
+        }
+      },
+      "required": ["tokenId", "householdId", "householdName", "createdByUid", "status", "expiresAt", "createdAt"]
+    },
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "Single physical batch of an ingredient or grocery product in a household.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique batch document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "householdId": {
+          "type": "string",
+          "description": "Owning household ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productName": {
+          "type": "string",
+          "description": "Display product name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "normalizedProductName": {
+          "type": "string",
+          "description": "Lowercase normalized product name for matching.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "description": "Ingredient category.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "quantity": {
+          "type": "number",
+          "description": "Non-negative available batch quantity."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Measurement unit (metric, cooking, or custom).",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "storageLocation": {
+          "type": "string",
+          "description": "Household storage location.",
+          "enum": ["Fridge", "Freezer", "Pantry / Cupboard"]
+        },
+        "expirationDate": {
+          "type": "string",
+          "description": "Optional ISO calendar date YYYY-MM-DD.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "purchaseDate": {
+          "type": "string",
+          "description": "Optional ISO calendar date YYYY-MM-DD.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "minimumStock": {
+          "type": "number",
+          "description": "Optional positive low-stock threshold."
+        },
+        "barcode": {
+          "type": "string",
+          "description": "Optional retail barcode.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "brand": {
+          "type": "string",
+          "description": "Optional brand name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Optional product image URL.",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional batch notes.",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "isMultiUse": {
+          "type": "boolean",
+          "description": "Optional flag marking long-term multiple-use ingredients (e.g. spices, herbs, oil, tomato paste)."
+        },
+        "createdByUid": {
+          "type": "string",
+          "description": "UID of the device that created this batch.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "UID of the device that last updated this batch.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "householdId",
+        "productName",
+        "normalizedProductName",
+        "category",
+        "quantity",
+        "unit",
+        "storageLocation",
+        "createdByUid",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Recipe": {
+      "title": "Recipe",
+      "description": "Household recipe with scaled ingredients, instructions, and optional metadata.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique recipe document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "householdId": {
+          "type": "string",
+          "description": "Owning household ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Recipe title.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "normalizedName": {
+          "type": "string",
+          "description": "Lowercase normalized recipe title.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional short recipe summary.",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Optional recipe photo URL.",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "preparationTime": {
+          "type": "integer",
+          "description": "Preparation time in minutes (0 to 1440)."
+        },
+        "cookingTime": {
+          "type": "integer",
+          "description": "Cooking time in minutes (0 to 1440)."
+        },
+        "servings": {
+          "type": "integer",
+          "description": "Base serving yield (1 to 100)."
+        },
+        "category": {
+          "type": "string",
+          "description": "Recipe category.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "ingredients": {
+          "type": "array",
+          "description": "Bounded list (1 to 50) of structured recipe ingredients, optionally marked multi-use."
+        },
+        "instructions": {
+          "type": "array",
+          "description": "Bounded list (1 to 40) of ordered cooking steps."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Optional bounded list (up to 15) of recipe tags."
+        },
+        "createdByUid": {
+          "type": "string",
+          "description": "UID of the device that created this recipe.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "UID of the device that last updated this recipe.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "householdId",
+        "name",
+        "normalizedName",
+        "preparationTime",
+        "cookingTime",
+        "servings",
+        "category",
+        "ingredients",
+        "instructions",
+        "createdByUid",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CookingTransaction": {
+      "title": "CookingTransaction",
+      "description": "Idempotent record of a confirmed cooking session and its FEFO inventory deductions.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Idempotency key and transaction document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "householdId": {
+          "type": "string",
+          "description": "Owning household ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipeId": {
+          "type": "string",
+          "description": "Cooked recipe ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipeName": {
+          "type": "string",
+          "description": "Recipe title snapshot at time of cooking.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "servingsCooked": {
+          "type": "integer",
+          "description": "Number of servings cooked (1 to 100)."
+        },
+        "deductions": {
+          "type": "array",
+          "description": "Bounded list (0 to 100) of batch deductions applied."
+        },
+        "cookedByUid": {
+          "type": "string",
+          "description": "UID of the device that confirmed cooking.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the confirmed cooking session."
+        }
+      },
+      "required": [
+        "id",
+        "householdId",
+        "recipeId",
+        "recipeName",
+        "servingsCooked",
+        "deductions",
+        "cookedByUid",
+        "createdAt"
+      ]
+    },
+    "ShoppingItem": {
+      "title": "ShoppingItem",
+      "description": "Shared household shopping list item with optional recipe provenance and purchase tracking.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique shopping item document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "householdId": {
+          "type": "string",
+          "description": "Owning household ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productName": {
+          "type": "string",
+          "description": "Display name of the item to purchase.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "normalizedProductName": {
+          "type": "string",
+          "description": "Lowercase normalized item name for aggregation.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "quantity": {
+          "type": "number",
+          "description": "Positive quantity needed."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Measurement unit.",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "category": {
+          "type": "string",
+          "description": "Grocery aisle or ingredient category.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "status": {
+          "type": "string",
+          "description": "Shopping item lifecycle status.",
+          "enum": ["pending", "purchased"]
+        },
+        "sourceType": {
+          "type": "string",
+          "description": "How this item entered the shopping list.",
+          "enum": ["manual", "recipe", "low_stock"]
+        },
+        "sourceRecipeIds": {
+          "type": "array",
+          "description": "Optional bounded list (up to 30) of contributing recipe IDs."
+        },
+        "sourceRecipeNames": {
+          "type": "array",
+          "description": "Optional bounded list (up to 30) of contributing recipe names."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional shopping notes.",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "isMultiUse": {
+          "type": "boolean",
+          "description": "Optional flag marking long-term multiple-use ingredients."
+        },
+        "purchasedQuantity": {
+          "type": "number",
+          "description": "Actual quantity purchased when checked off."
+        },
+        "purchasedStorageLocation": {
+          "type": "string",
+          "description": "Storage location selected when purchased.",
+          "enum": ["Fridge", "Freezer", "Pantry / Cupboard"]
+        },
+        "purchasedExpirationDate": {
+          "type": "string",
+          "description": "Optional ISO calendar date YYYY-MM-DD entered at purchase.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "inventoryItemId": {
+          "type": "string",
+          "description": "Inventory batch ID created upon purchase confirmation.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "purchaseTransactionId": {
+          "type": "string",
+          "description": "Idempotent purchase transaction ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "purchasedByUid": {
+          "type": "string",
+          "description": "UID of the device that confirmed the purchase.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "purchasedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when marked purchased."
+        },
+        "createdByUid": {
+          "type": "string",
+          "description": "UID of the device that added this item.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "UID of the device that last updated this item.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "householdId",
+        "productName",
+        "normalizedProductName",
+        "quantity",
+        "unit",
+        "category",
+        "status",
+        "sourceType",
+        "createdByUid",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PurchaseTransaction": {
+      "title": "PurchaseTransaction",
+      "description": "Idempotent audit record of a confirmed shopping purchase added to inventory.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Idempotency key and transaction document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "householdId": {
+          "type": "string",
+          "description": "Owning household ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shoppingItemId": {
+          "type": "string",
+          "description": "Purchased shopping item ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "inventoryItemId": {
+          "type": "string",
+          "description": "Created inventory batch ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productName": {
+          "type": "string",
+          "description": "Product name snapshot at purchase time.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "purchasedQuantity": {
+          "type": "number",
+          "description": "Positive quantity added to inventory."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Measurement unit.",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "storageLocation": {
+          "type": "string",
+          "description": "Storage location where the purchased batch was stored.",
+          "enum": ["Fridge", "Freezer", "Pantry / Cupboard"]
+        },
+        "expirationDate": {
+          "type": "string",
+          "description": "Optional ISO calendar date YYYY-MM-DD.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "purchasedByUid": {
+          "type": "string",
+          "description": "UID of the device that confirmed the purchase.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of purchase confirmation."
+        }
+      },
+      "required": [
+        "id",
+        "householdId",
+        "shoppingItemId",
+        "inventoryItemId",
+        "productName",
+        "purchasedQuantity",
+        "unit",
+        "storageLocation",
+        "purchasedByUid",
+        "createdAt"
+      ]
+    },
+    "MealPlanSlot": {
+      "title": "MealPlanSlot",
+      "description": "Single Lunch or Dinner slot for a specific Monday-Sunday week in a household.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Deterministic slot document ID (mp_<weekStartDate>_<dayOfWeek>_<mealType>).",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "householdId": {
+          "type": "string",
+          "description": "Owning household ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "weekStartDate": {
+          "type": "string",
+          "description": "Monday ISO calendar date YYYY-MM-DD of the planned week.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "dayOfWeek": {
+          "type": "string",
+          "description": "Day of week within the planned week.",
+          "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+        },
+        "mealType": {
+          "type": "string",
+          "description": "Meal slot within the day.",
+          "enum": ["lunch", "dinner"]
+        },
+        "mealTitle": {
+          "type": "string",
+          "description": "Linked recipe title or custom meal description.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "recipeId": {
+          "type": "string",
+          "description": "Optional linked household recipe document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "servings": {
+          "type": "integer",
+          "description": "Planned servings for this meal slot (1 to 100)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional planning or prep notes.",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "cookedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server timestamp when this planned slot was cooked."
+        },
+        "cookingTransactionId": {
+          "type": "string",
+          "description": "Optional linked idempotent cooking transaction ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByUid": {
+          "type": "string",
+          "description": "UID of the device that created this slot.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "UID of the device that last updated this slot.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "householdId",
+        "weekStartDate",
+        "dayOfWeek",
+        "mealType",
+        "mealTitle",
+        "servings",
+        "createdByUid",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-device user profile mapping anonymous auth UID to householdId."
+    },
+    "/households/{householdId}": {
+      "schema": { "$ref": "#/entities/Household" },
+      "description": "Household kitchen root document."
+    },
+    "/households/{householdId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/HouseholdMember" },
+      "description": "Authorized device memberships inside a household."
+    },
+    "/households/{householdId}/inventoryItems/{itemId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "Household-scoped inventory ingredient batches."
+    },
+    "/households/{householdId}/recipes/{recipeId}": {
+      "schema": { "$ref": "#/entities/Recipe" },
+      "description": "Household-scoped recipe collection."
+    },
+    "/households/{householdId}/cookingTransactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/CookingTransaction" },
+      "description": "Idempotent cooking audit records preventing duplicate FEFO deductions."
+    },
+    "/households/{householdId}/shoppingItems/{itemId}": {
+      "schema": { "$ref": "#/entities/ShoppingItem" },
+      "description": "Household-scoped shared shopping list items."
+    },
+    "/households/{householdId}/purchaseTransactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/PurchaseTransaction" },
+      "description": "Idempotent purchase audit records preventing duplicate inventory additions."
+    },
+    "/households/{householdId}/mealPlans/{slotId}": {
+      "schema": { "$ref": "#/entities/MealPlanSlot" },
+      "description": "Household-scoped weekly Lunch and Dinner meal plan slots."
+    },
+    "/invitationTokens/{tokenId}": {
+      "schema": { "$ref": "#/entities/InvitationToken" },
+      "description": "Single-use expiring invitation tokens for device pairing."
+    }
+  }
+}

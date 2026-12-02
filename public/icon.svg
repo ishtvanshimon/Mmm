@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#173D30"/>
+  <circle cx="256" cy="256" r="204" stroke="#C6A46A" stroke-width="6" stroke-opacity="0.45"/>
+  <!-- Mouse ears -->
+  <circle cx="172" cy="214" r="54" fill="#F5F0E6"/>
+  <circle cx="172" cy="214" r="32" fill="#C47C62" fill-opacity="0.38"/>
+  <circle cx="340" cy="214" r="54" fill="#F5F0E6"/>
+  <circle cx="340" cy="214" r="32" fill="#C47C62" fill-opacity="0.38"/>
+  <!-- Chef hat -->
+  <path d="M196 184C178 184 166 168 172 150C178 134 194 128 208 134C218 112 240 100 256 100C272 100 294 112 304 134C318 128 334 134 340 150C346 168 334 184 316 184H196Z" fill="#FFFDF7"/>
+  <rect x="196" y="182" width="120" height="28" rx="6" fill="#C6A46A"/>
+  <!-- Mouse head -->
+  <ellipse cx="256" cy="282" rx="84" ry="74" fill="#FFFDF7"/>
+  <!-- Eyes -->
+  <circle cx="226" cy="268" r="8" fill="#102B23"/>
+  <circle cx="286" cy="268" r="8" fill="#102B23"/>
+  <!-- Nose -->
+  <ellipse cx="256" cy="296" rx="11" ry="8" fill="#C47C62"/>
+  <!-- Gentle smile & whiskers -->
+  <path d="M242 312C248 320 264 320 270 312" stroke="#102B23" stroke-width="5" stroke-linecap="round"/>
+  <path d="M192 292L152 284M192 306L154 312" stroke="#A5B6A1" stroke-width="5" stroke-linecap="round"/>
+  <path d="M320 292L360 284M320 306L358 312" stroke="#A5B6A1" stroke-width="5" stroke-linecap="round"/>
+  <!-- Apron collar / MMM monogram -->
+  <path d="M188 378C204 352 308 352 324 378L334 416H178L188 378Z" fill="#F5F0E6"/>
+  <text x="256" y="402" text-anchor="middle" fill="#173D30" font-family="Georgia, serif" font-weight="700" font-size="30" letter-spacing="4">MMM</text>
+</svg>

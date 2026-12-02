@@ -1,0 +1,1144 @@
+# MMM — MEAL MANAGEMENT MOUSE
+## MASTER DEVELOPMENT PROMPT — VERSION 1.0
+
+You are an expert full-stack software engineer, software architect, UX/UI designer, database engineer, and QA specialist.
+
+Your task is to build **MMM (Meal Management Mouse)**, a premium, mobile-first household kitchen management application.
+
+The application should act as a smart kitchen companion, helping two household members manage groceries, track ingredients, monitor expiration dates, organize recipes, plan weekly meals, and generate accurate shopping lists.
+
+MMM should be a complete, reliable, production-oriented application rather than a static prototype.
+
+The primary target is two Android smartphones: one Xiaomi/Poco device and one Samsung device.
+
+The application interface must be entirely in English.
+
+The application should be designed to operate within free-tier infrastructure wherever reasonably possible.
+
+---
+
+# PART 1 — BRAND IDENTITY
+
+## 1.1 Application name
+
+MMM
+
+Full name: Meal Management Mouse
+
+Brand personality:
+- Friendly
+- Intelligent
+- Helpful
+- Warm
+- Organized
+- Playful but sophisticated
+
+Tagline:
+
+"Your little kitchen companion."
+
+## 1.2 Mascot
+
+Create an original small mouse chef mascot.
+
+Visual concept:
+- Small, friendly mouse.
+- Dark forest-green chef hat.
+- Warm cream apron.
+- Optional wooden cooking spoon.
+- Gentle, approachable expression.
+- Original illustration, not a reproduction of existing movie characters.
+
+Use the mascot selectively:
+- Welcome screen.
+- Empty states.
+- Loading states, if appropriate.
+- Friendly onboarding messages.
+
+Do not make the entire application childish or cartoon-like.
+
+The mascot should complement an elegant, premium visual identity.
+
+## 1.3 Color palette
+
+Primary colors:
+
+- Forest Green: #173D30
+- Deep Evergreen: #102B23
+- Warm Cream: #F5F0E6
+- Soft Ivory: #FFFDF7
+- Muted Sage: #A5B6A1
+- Warm Gold: #C6A46A
+- Terracotta: #C47C62
+
+Use forest green for important actions and navigation.
+
+Use cream and ivory for backgrounds.
+
+Use sage for secondary interface elements.
+
+Use gold sparingly.
+
+Use terracotta for expiration warnings and important alerts.
+
+## 1.4 Typography and visual design
+
+Use:
+- Elegant serif typography for headings.
+- Clean sans-serif typography for interface elements.
+- Clear hierarchy.
+- Generous spacing.
+- Subtle shadows.
+- Refined rounded cards.
+- Beautiful food photography.
+- Restrained transitions.
+
+The interface should feel like a premium culinary lifestyle application.
+
+Avoid:
+- Generic enterprise dashboard design.
+- Excessive gradients.
+- Excessive animations.
+- Oversized cards.
+- Cluttered interfaces.
+- Unnecessary decorative elements.
+
+---
+
+# PART 2 — PRODUCT OBJECTIVE
+
+MMM combines six major modules:
+
+1. Home Dashboard
+2. Inventory Management
+3. Recipe Management
+4. Smart Recipe Recommendations
+5. Shopping List
+6. Weekly Meal Planner
+
+All modules must share the same underlying data.
+
+Core workflows:
+
+- Add groceries to inventory.
+- Track available quantities.
+- Optionally record expiration dates.
+- Discover recipes based on available ingredients.
+- Prioritize ingredients approaching expiration.
+- Check recipe ingredient availability.
+- Add missing ingredients to the shopping list.
+- Plan Lunch and Dinner for an entire week.
+- Generate a combined weekly shopping list.
+- Deduct ingredients after a confirmed cooking session.
+- Add purchased products back into inventory.
+
+The application must minimize unnecessary purchases and food waste.
+
+---
+
+# PART 3 — TECHNOLOGY AND ARCHITECTURE
+
+Preferred stack:
+
+Frontend:
+- React
+- TypeScript
+- Tailwind CSS
+
+Application:
+- Progressive Web Application (PWA)
+- Mobile-first responsive interface
+
+Backend and database:
+- Firebase Authentication
+- Firebase Cloud Firestore
+- Firebase Security Rules
+- Firebase Hosting, or another suitable free-tier-compatible hosting solution
+
+External services:
+- Open Food Facts API for product information.
+- ZXing or a comparable browser-compatible barcode scanning library.
+
+Optional future AI:
+- Gemini API for recipe generation and substitutions.
+
+Use Google AI Studio's supported Firebase integration where appropriate.
+
+Before implementation:
+1. Inspect the available AI Studio environment.
+2. Determine which Firebase integrations are available.
+3. Identify any required external configuration.
+4. Explain any infrastructure limitations.
+5. Avoid introducing unnecessary paid services.
+
+Keep the application architecture modular.
+
+Separate:
+- UI components.
+- Application logic.
+- Database operations.
+- Data models.
+- Validation.
+- External API integrations.
+
+Use reusable functions and strongly typed data structures.
+
+Do not place critical inventory calculations directly inside UI components.
+
+Do not expose secret API keys in client-side code.
+
+---
+
+# PART 4 — HOUSEHOLD AND DEVICE MANAGEMENT
+
+MMM is initially designed for one shared household with two members.
+
+Traditional email/password registration is not required.
+
+Implement Firebase Anonymous Authentication.
+
+Each device must receive a persistent anonymous identity.
+
+## 4.1 Household creation
+
+On the first device:
+
+1. Authenticate anonymously.
+2. Create a new household.
+3. Assign the device as household owner.
+4. Generate a secure invitation token.
+5. Display an invitation code or link.
+
+## 4.2 Second device pairing
+
+On the second device:
+
+1. Open MMM.
+2. Select Join Existing Household.
+3. Enter the invitation code or open the invitation link.
+4. Authenticate anonymously.
+5. Validate the invitation.
+6. Associate the device with the existing household.
+7. Synchronize household data.
+
+## 4.3 Security
+
+Implement:
+- Household-scoped data access.
+- Secure invitation tokens.
+- Token expiration.
+- Single-use invitations.
+- Proper Firebase Security Rules.
+- Authorization checks for every sensitive operation.
+
+Never allow unrestricted public access to Firestore.
+
+Do not use a predictable permanent household identifier as an authorization secret.
+
+Provide a way to re-pair a device if its browser storage is cleared.
+
+The application must not lose household data simply because one device is replaced.
+
+---
+
+# PART 5 — MAIN NAVIGATION
+
+Use five primary bottom-navigation sections:
+
+1. Home
+2. Inventory
+3. Recipes
+4. Shopping
+5. Meal Plan
+
+Provide a separate Settings area.
+
+Navigation must be optimized for one-handed smartphone use.
+
+All important actions should be accessible with minimal navigation.
+
+---
+
+# PART 6 — HOME DASHBOARD
+
+Create a premium home dashboard.
+
+Include:
+
+## Welcome area
+- MMM branding.
+- Original mouse mascot.
+- Friendly greeting.
+- Current date.
+- Household synchronization status.
+
+## Inventory overview
+- Total inventory items.
+- Fridge count.
+- Freezer count.
+- Pantry count.
+
+## Expiration overview
+
+Display:
+- Expiring today.
+- Expiring within three days.
+- Expiring within seven days.
+- Already expired.
+
+Only include products with recorded expiration dates.
+
+Never invent missing expiration dates.
+
+## Quick actions
+
+- Add Ingredient.
+- Scan Barcode.
+- Add Recipe.
+- Open Shopping List.
+- Plan Meals.
+
+## Smart suggestions
+
+Display a small number of recipe suggestions.
+
+Prioritize:
+1. Recipes using ingredients approaching expiration.
+2. Recipes using mostly available ingredients.
+3. Recipes requiring few additional purchases.
+4. Recipes with reasonable preparation times.
+
+Clearly explain why each recipe is recommended.
+
+---
+
+# PART 7 — INVENTORY MANAGEMENT
+
+This is a core application module.
+
+The inventory must accurately represent the food physically available in the household.
+
+## 7.1 Inventory data model
+
+Each inventory batch should support:
+
+- id
+- householdId
+- productName
+- normalizedProductName
+- category
+- quantity
+- unit
+- storageLocation
+- expirationDate (optional)
+- purchaseDate (optional)
+- barcode (optional)
+- brand (optional)
+- imageUrl (optional)
+- notes (optional)
+- createdAt
+- updatedAt
+
+Multiple batches of the same product must be supported.
+
+Example:
+
+Milk:
+- 1 L, expiration December 5.
+- 2 L, expiration December 12.
+
+These are two separate inventory batches.
+
+## 7.2 Categories
+
+Provide:
+
+- Fruits
+- Vegetables
+- Meat
+- Fish and Seafood
+- Dairy
+- Eggs
+- Bakery
+- Grains and Pasta
+- Canned Goods
+- Frozen Food
+- Spices and Herbs
+- Oils and Sauces
+- Snacks
+- Beverages
+- Other
+
+Allow custom categories where practical.
+
+## 7.3 Storage locations
+
+Initially support:
+
+- Fridge
+- Freezer
+- Pantry / Cupboard
+
+## 7.4 Measurement units
+
+Metric units:
+- g
+- kg
+- ml
+- L
+- pcs
+
+Flexible cooking units:
+- tbsp
+- tsp
+- cups
+- handfuls
+- pinch
+- clove
+- slice
+- package
+
+Allow custom units.
+
+Important measurement rules:
+
+- Do not automatically convert incompatible units.
+- Do not assume one cup has the same weight for different ingredients.
+- Ingredient-specific conversions may be used when reliable conversion data exists.
+- If a conversion is uncertain, ask the user or keep the quantities separate.
+- Never silently calculate an inaccurate shopping quantity.
+
+## 7.5 Inventory actions
+
+Users must be able to:
+
+- Add products.
+- Edit products.
+- Delete products with confirmation.
+- Adjust quantities.
+- Change storage locations.
+- Search inventory.
+- Filter by category.
+- Filter by location.
+- Sort alphabetically.
+- Sort by expiration date.
+- View products without expiration dates.
+- View expired products.
+- View low-stock products if minimum stock thresholds are configured.
+
+Provide an intuitive Add Ingredient form.
+
+Expiration dates must never be mandatory.
+
+## 7.6 Expiration management
+
+Users can optionally record expiration dates.
+
+The application should:
+- Display upcoming expiration warnings.
+- Prioritize expiring ingredients.
+- Distinguish expired from upcoming products.
+- Never automatically delete expired products.
+- Allow users to edit or remove expired products manually.
+
+## 7.7 Inventory deduction
+
+Implement FEFO (First Expired, First Out).
+
+When ingredients are consumed:
+
+1. Identify eligible inventory batches.
+2. Prioritize the earliest known expiration date.
+3. Deduct from the oldest-expiring batches first.
+4. Continue to other batches if necessary.
+5. Prevent negative inventory.
+
+Use Firestore transactions or an equivalent safe atomic approach.
+
+Use idempotency protection to prevent accidental duplicate deductions.
+
+---
+
+# PART 8 — BARCODE SCANNING
+
+Implement barcode scanning using the smartphone camera.
+
+Use ZXing or a comparable browser-compatible library.
+
+Support common retail barcode formats:
+- EAN-13
+- UPC-A
+- UPC-E where supported
+
+After scanning:
+
+1. Read the barcode.
+2. Query Open Food Facts.
+3. Retrieve available product information.
+4. Display a product confirmation screen.
+5. Allow editing.
+6. Ask for actual purchased quantity.
+7. Ask for storage location.
+8. Optionally enter expiration date.
+9. Confirm adding the product to inventory.
+
+Retrieve available information:
+
+- Product name.
+- Brand.
+- Package size.
+- Category.
+- Product image.
+- Ingredients.
+- Nutritional information.
+
+If the product is not found:
+- Allow manual entry.
+- Never interrupt the workflow.
+- Do not assume that a missing product is invalid.
+
+The barcode itself does not contain reliable expiration or household quantity information.
+
+Scanning must never automatically modify inventory without confirmation.
+
+Handle camera permission denial gracefully.
+
+---
+
+# PART 9 — RECIPE MANAGEMENT
+
+Create a personal household recipe collection.
+
+Users must be able to:
+- Create recipes.
+- Edit recipes.
+- Duplicate recipes.
+- Delete recipes.
+- Search recipes.
+- Filter recipes.
+
+## 9.1 Recipe data model
+
+Each recipe should support:
+
+- id
+- householdId
+- name
+- description
+- imageUrl
+- preparationTime
+- cookingTime
+- servings
+- category
+- ingredients
+- instructions
+- tags
+- createdAt
+- updatedAt
+
+Each ingredient should support:
+- Ingredient name.
+- Quantity.
+- Unit.
+- Optional notes.
+
+## 9.2 Recipe creation
+
+Allow manual recipe entry.
+
+The form should include:
+- Recipe name.
+- Description.
+- Image.
+- Preparation time.
+- Cooking time.
+- Number of servings.
+- Ingredients.
+- Quantities.
+- Units.
+- Cooking instructions.
+- Category.
+
+## 9.3 Recipe details
+
+Display:
+- Recipe image.
+- Name.
+- Description.
+- Preparation time.
+- Cooking time.
+- Servings.
+- Ingredients.
+- Cooking instructions.
+
+Provide a serving selector.
+
+Ingredient quantities must scale proportionally when servings change.
+
+## 9.4 Ingredient availability
+
+Compare recipe requirements with household inventory.
+
+Show:
+- Available.
+- Partially available.
+- Missing.
+
+Calculate missing quantities where compatible units exist.
+
+Clearly distinguish exact calculations from approximate or unavailable conversions.
+
+## 9.5 Cooking workflow
+
+Add a prominent Cook This Recipe action.
+
+Before confirmation:
+- Show required ingredients.
+- Show quantities to be consumed.
+- Show available quantities.
+- Identify missing ingredients.
+- Allow the user to cancel.
+
+After confirmation:
+- Deduct ingredients.
+- Update inventory.
+- Record a cooking transaction.
+- Prevent duplicate execution.
+
+Opening a recipe must never deduct ingredients.
+
+---
+
+# PART 10 — SMART RECIPE RECOMMENDATIONS
+
+Build a deterministic recommendation engine for the first version.
+
+Rank recipes using:
+
+1. Expiration priority.
+2. Ingredient availability.
+3. Number of missing ingredients.
+4. Cooking time.
+5. Optional user preferences.
+
+Recommendation labels:
+
+- Use Soon
+- Almost Ready to Cook
+- Missing a Few Ingredients
+- Quick Dinner
+
+Display the reasoning behind recommendations.
+
+Allow users to:
+- Open the recipe.
+- Dismiss recommendations.
+- Add missing ingredients to shopping.
+- Save recommendations.
+
+Future enhancement:
+
+Gemini-powered recipe generation.
+
+AI-generated recipes must be clearly identified and must not automatically modify inventory.
+
+Never expose API keys in client-side code.
+
+Keep AI generation modular and optional.
+
+The core application must work without paid AI API usage.
+
+---
+
+# PART 11 — SHOPPING LIST
+
+Create a shared, real-time shopping list.
+
+Users must be able to:
+
+- Add items manually.
+- Edit names.
+- Edit quantities.
+- Edit units.
+- Assign categories.
+- Check off purchased items.
+- Remove items.
+- Clear completed items with confirmation.
+
+## 11.1 Automatic generation
+
+Generate shopping lists from:
+
+- Individual recipes.
+- Multiple selected recipes.
+- The complete weekly meal plan.
+
+Calculation:
+
+Required quantity - Available inventory = Missing quantity.
+
+Only add positive missing quantities.
+
+Example:
+
+Recipe A:
+200 g tomatoes.
+
+Recipe B:
+300 g tomatoes.
+
+Available inventory:
+100 g tomatoes.
+
+Expected shopping list:
+400 g tomatoes.
+
+Aggregate compatible duplicate ingredients.
+
+Do not aggregate quantities when unit conversion is uncertain.
+
+## 11.2 Purchase workflow
+
+When an item is marked as purchased:
+
+- Ask for actual purchased quantity.
+- Ask for storage location.
+- Allow optional expiration date.
+- Add the purchased quantity to inventory.
+- Mark the shopping item as completed.
+
+Prevent duplicate additions if the action is submitted multiple times.
+
+Both devices must see changes in real time.
+
+---
+
+# PART 12 — WEEKLY MEAL PLANNER
+
+Create a weekly calendar.
+
+Initially support:
+
+- Monday through Sunday.
+- Lunch.
+- Dinner.
+
+Each meal slot can contain one recipe.
+
+Users must be able to:
+- Select recipes.
+- Change recipes.
+- Remove recipes.
+- Change serving counts.
+- Navigate between weeks.
+- View ingredient availability.
+
+## 12.1 Weekly shopping generation
+
+Provide Generate Weekly Shopping List.
+
+The application must:
+
+1. Collect all selected recipes.
+2. Calculate ingredient requirements.
+3. Account for serving counts.
+4. Aggregate duplicate ingredients.
+5. Compare total requirements with inventory.
+6. Calculate missing quantities.
+7. Generate the shopping list.
+
+Generating the list must never deduct inventory.
+
+Only a confirmed cooking session can deduct ingredients.
+
+## 12.2 Future meal prep optimization
+
+Prepare the architecture for future features:
+
+- Prioritize expiring ingredients.
+- Minimize leftover ingredients.
+- Reduce unnecessary purchases.
+- Suggest recipes sharing ingredients.
+- Consider a weekly budget.
+
+Do not implement complex optimization in the first release.
+
+---
+
+# PART 13 — FIREBASE DATABASE ARCHITECTURE
+
+Use Firestore with a maintainable household-scoped data model.
+
+Suggested structure:
+
+households
+householdMembers
+inventoryItems
+recipes
+shoppingLists
+shoppingItems
+mealPlans
+cookingTransactions
+productCache
+invitationTokens
+
+Every household-specific record must be properly associated with its household.
+
+Use consistent document IDs and timestamps.
+
+Use server timestamps where appropriate.
+
+Implement appropriate composite indexes.
+
+Implement secure Firestore Security Rules.
+
+Ensure that:
+- Users can only access authorized household records.
+- Invitation tokens cannot be reused.
+- Unauthorized users cannot modify membership.
+- Critical inventory operations are transactional.
+
+Never use unrestricted public read/write rules.
+
+Never store administrative credentials in frontend code.
+
+---
+
+# PART 14 — PWA AND MOBILE EXPERIENCE
+
+MMM must be installable on Android through Chrome.
+
+Implement:
+
+- Web app manifest.
+- Application icons.
+- Standalone display mode.
+- Theme color.
+- Responsive layout.
+- Camera permission handling.
+- Offline status indicators.
+- Appropriate caching.
+- Clear synchronization status.
+
+The application must work on both Xiaomi/Poco and Samsung Android smartphones.
+
+Do not claim every feature works offline.
+
+If an operation requires connectivity, explain this to the user.
+
+Never silently discard unsynchronized changes.
+
+Provide a simple installation guide.
+
+---
+
+# PART 15 — ERROR HANDLING AND VALIDATION
+
+Validate all important inputs.
+
+Examples:
+
+- Product names cannot be empty.
+- Quantities must be positive.
+- Recipe servings must be positive.
+- Ingredient quantities must be valid.
+- Dates must be valid.
+- Inventory deductions cannot exceed available quantities.
+- Duplicate purchase actions must not create duplicate stock.
+
+Use clear error messages.
+
+Avoid browser alerts as the main interaction method.
+
+Provide:
+- Loading indicators.
+- Empty states.
+- Error states.
+- Retry actions.
+- Confirmation dialogs.
+- Success feedback.
+
+Never display a success message before an operation has actually succeeded.
+
+---
+
+# PART 16 — DEVELOPMENT PHASES
+
+Build the application incrementally.
+
+Do not generate all functionality in one unstructured operation.
+
+## PHASE 1 — FOUNDATION
+
+Implement:
+- React and TypeScript structure.
+- Visual design system.
+- Navigation.
+- PWA foundation.
+- Firebase initialization.
+- Anonymous authentication.
+- Household creation.
+- Secure invitation system.
+- Firestore data model.
+- Security Rules.
+
+Acceptance criteria:
+- Application loads on Android Chrome.
+- Both devices can join the same household.
+- Household data is persistent.
+- Unauthorized access is prevented.
+- Reopening the application preserves household access.
+
+## PHASE 2 — INVENTORY
+
+Implement:
+- Inventory overview.
+- Product creation and editing.
+- Quantity management.
+- Categories.
+- Storage locations.
+- Optional expiration dates.
+- Multiple batches.
+- Search and filters.
+- Expiration alerts.
+
+Acceptance criteria:
+- Inventory operations work correctly.
+- Multiple batches are supported.
+- Expiration dates remain optional.
+- No negative quantities are accepted.
+- Changes synchronize between devices.
+
+## PHASE 3 — RECIPES
+
+Implement:
+- Recipe collection.
+- Recipe creation.
+- Recipe editing.
+- Recipe details.
+- Ingredient management.
+- Serving scaling.
+- Ingredient availability.
+- Cooking confirmation.
+- FEFO deduction.
+
+Acceptance criteria:
+- Recipe quantities scale correctly.
+- Available and missing ingredients are calculated.
+- Cooking deducts inventory accurately.
+- Opening a recipe never changes inventory.
+- Repeated requests do not cause duplicate deductions.
+
+## PHASE 4 — SHOPPING LIST
+
+Implement:
+- Shared shopping list.
+- Manual item entry.
+- Recipe-based generation.
+- Ingredient aggregation.
+- Quantity calculations.
+- Purchase confirmation.
+- Inventory updates.
+
+Acceptance criteria:
+- Only missing quantities are added.
+- Duplicate compatible items are aggregated.
+- Purchased quantities enter inventory correctly.
+- Repeated purchase confirmation does not duplicate stock.
+
+## PHASE 5 — WEEKLY MEAL PLANNER
+
+Implement:
+- Weekly calendar.
+- Lunch and Dinner slots.
+- Recipe selection.
+- Serving adjustments.
+- Inventory availability.
+- Weekly shopping list generation.
+
+Acceptance criteria:
+- Multiple recipes can be planned.
+- Duplicate ingredients are aggregated.
+- Serving changes update calculations.
+- Inventory is not deducted during planning.
+
+## PHASE 6 — BARCODE SCANNING
+
+Implement:
+- Camera access.
+- Barcode scanning.
+- Open Food Facts lookup.
+- Product confirmation.
+- Manual fallback.
+
+Acceptance criteria:
+- Supported barcodes are recognized.
+- Available product details are populated.
+- Unknown products can be added manually.
+- Scanning alone never modifies inventory.
+
+## PHASE 7 — SMART RECOMMENDATIONS AND POLISH
+
+Implement:
+- Inventory-based recipe ranking.
+- Expiration prioritization.
+- Recommendation explanations.
+- Improved loading and empty states.
+- UI refinement.
+- Installation instructions.
+
+Acceptance criteria:
+- Expiring ingredients influence recommendations.
+- Recommendations reflect actual inventory.
+- Users retain control over every action.
+- The application remains responsive and visually consistent.
+
+---
+
+# PART 17 — TESTING REQUIREMENTS
+
+Write automated unit tests for critical business logic.
+
+Test at minimum:
+
+## Inventory
+
+1. Adding a product creates a valid record.
+2. Different expiration batches remain separate.
+3. Editing does not create duplicates.
+4. Deletion requires confirmation.
+5. Negative quantities are rejected.
+6. Products without expiration dates are valid.
+
+## FEFO
+
+Initial inventory:
+- Milk A: 1 L, expires December 5.
+- Milk B: 2 L, expires December 12.
+
+Consumption:
+- 1.5 L.
+
+Expected:
+- Milk A: 0 L.
+- Milk B: 1.5 L.
+
+## Recipes
+
+1. Ingredient availability is calculated correctly.
+2. Serving scaling works.
+3. Missing quantities are accurate.
+4. Opening a recipe does not deduct stock.
+5. Confirmed cooking deducts the correct quantities.
+6. Duplicate submission does not deduct stock twice.
+
+## Shopping
+
+Required:
+- 500 g tomatoes.
+
+Available:
+- 200 g tomatoes.
+
+Expected:
+- 300 g shopping requirement.
+
+If another recipe requires 300 g:
+- Total requirement: 800 g.
+- Available inventory: 200 g.
+- Shopping list: 600 g.
+
+## Meal planning
+
+1. Lunch and Dinner are separate.
+2. Recipes can be assigned to any day.
+3. Serving changes update shopping calculations.
+4. Duplicate ingredients are aggregated.
+5. Planning does not deduct inventory.
+
+## Synchronization
+
+1. Add an ingredient on device A.
+2. Verify it appears on device B.
+3. Edit its quantity on device B.
+4. Verify the change on device A.
+5. Make simultaneous edits to different items.
+6. Verify neither update is lost.
+7. Test conflicting edits to the same item.
+
+## Security
+
+1. Unauthorized users cannot read household data.
+2. Users outside the household cannot modify records.
+3. Expired invitation tokens cannot be reused.
+4. Household membership cannot be changed arbitrarily.
+5. No administrative credentials appear in frontend code.
+
+---
+
+# PART 18 — DEVELOPMENT RULES
+
+Throughout the project:
+
+1. Inspect existing files before making changes.
+2. Preserve working functionality.
+3. Never replace working logic with mock data.
+4. Use reusable, modular components.
+5. Use strongly typed data models.
+6. Keep business logic separate from presentation.
+7. Use transactions for critical operations.
+8. Test each major phase.
+9. Fix existing errors before adding new features.
+10. Do not introduce unnecessary dependencies.
+11. Avoid paid services unless explicitly approved.
+12. Never claim an unimplemented feature works.
+13. Never silently remove functionality.
+14. Never expose API secrets.
+15. Maintain consistent design and navigation.
+
+When a requirement is ambiguous, choose a simple, safe implementation and document the assumption.
+
+---
+
+# PART 19 — FIRST DEVELOPMENT TASK
+
+Begin with PHASE 1 only.
+
+Before writing substantial code:
+
+1. Explain the proposed architecture.
+2. Identify required Firebase configuration.
+3. Present the Firestore data structure.
+4. Explain the household membership model.
+5. Present the planned Security Rules.
+6. Identify any features requiring external configuration.
+
+Then implement:
+
+- Project foundation.
+- MMM branding.
+- Design system.
+- Main navigation.
+- Home screen structure.
+- Firebase initialization.
+- Anonymous authentication.
+- Household creation.
+- Secure device invitation and pairing.
+
+Do not start implementing all inventory, recipe, shopping, and meal planning features yet.
+
+At the end of Phase 1, provide:
+
+- Files created.
+- Firebase resources configured.
+- Features implemented.
+- Tests performed.
+- Tests passed and failed.
+- Remaining configuration steps.
+- Known limitations.
+
+Wait for further instructions before beginning Phase 2.
+
+The most important priorities are reliable data handling, secure household synchronization, excellent mobile usability, and a consistent premium experience.
+
+MMM should become a genuinely useful kitchen companion for everyday life.

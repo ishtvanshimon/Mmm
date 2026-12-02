@@ -1,0 +1,6 @@
+{
+  "name": "MMM — Meal Management Mouse",
+  "description": "Your little kitchen companion — smart household kitchen management PWA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
