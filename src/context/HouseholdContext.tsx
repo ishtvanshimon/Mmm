@@ -65,7 +65,7 @@ export const HouseholdProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [household, setHousehold] = useState<Household | null>(null);
   const [membersById, setMembersById] = useState<Record<string, HouseholdMember>>({});
-  const [invitations, setInvitations] = useState<InvitationToken[]>([]);
+  const [rawInvitations, setRawInvitations] = useState<InvitationToken[]>([]);
   const [syncingCount, setSyncingCount] = useState(0);
   const [isTransitioningHousehold, setIsTransitioningHousehold] = useState(false);
   const [connectionOk, setConnectionOk] = useState(true);
@@ -133,7 +133,7 @@ export const HouseholdProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     });
 
     const unsubInvites = subscribeToCreatedInvitations(user.uid, (tokens) => {
-      setInvitations(tokens);
+      setRawInvitations(tokens);
     });
 
     return () => {
@@ -197,6 +197,11 @@ export const HouseholdProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       .map((uid) => membersById[uid])
       .filter((m): m is HouseholdMember => Boolean(m));
   }, [household, membersById]);
+
+  const invitations = useMemo(() => {
+    if (!household) return [];
+    return rawInvitations.filter((invite) => invite.householdId === household.id);
+  }, [household, rawInvitations]);
 
   const syncStatus: SyncStatus = useMemo(() => {
     if (!isOnline || !connectionOk) return 'offline';
@@ -308,6 +313,9 @@ export const HouseholdProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             deviceLabel,
           })
         );
+        // Clear old household reference before re-enabling subcollection listeners
+        setHousehold(null);
+        setMembersById({});
         clearPendingInviteCode();
         return result;
       } finally {
@@ -322,6 +330,10 @@ export const HouseholdProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setIsTransitioningHousehold(true);
     try {
       await withSync(() => leaveHouseholdService(household.id, user.uid));
+      // Clear old household & profile before re-enabling listeners to prevent stale permission-denied
+      setHousehold(null);
+      setMembersById({});
+      setUserProfile(null);
     } finally {
       setIsTransitioningHousehold(false);
     }

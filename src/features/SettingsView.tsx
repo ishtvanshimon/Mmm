@@ -44,6 +44,7 @@ export const SettingsView: React.FC = () => {
   const [savingHousehold, setSavingHousehold] = useState(false);
   const [savingDevice, setSavingDevice] = useState(false);
   const [generatingInvite, setGeneratingInvite] = useState(false);
+  const [revokingTokenId, setRevokingTokenId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const [switchCodeInput, setSwitchCodeInput] = useState('');
@@ -138,6 +139,26 @@ export const SettingsView: React.FC = () => {
       );
     } finally {
       setGeneratingInvite(false);
+    }
+  };
+
+  const handleRevokeInvite = async (tokenId: string) => {
+    if (!isOnline) {
+      showFeedback('error', 'An internet connection is required to revoke an invitation.');
+      return;
+    }
+    setRevokingTokenId(tokenId);
+    setFeedback(null);
+    try {
+      await revokeInvitation(tokenId);
+      showFeedback('success', `Invitation ${tokenId} revoked.`);
+    } catch (error) {
+      showFeedback(
+        'error',
+        error instanceof Error ? error.message : 'Could not revoke invitation token.'
+      );
+    } finally {
+      setRevokingTokenId((curr) => (curr === tokenId ? null : curr));
     }
   };
 
@@ -390,11 +411,12 @@ export const SettingsView: React.FC = () => {
                         </button>
                         <button
                           type="button"
-                          onClick={() => void revokeInvitation(invite.tokenId)}
-                          className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-[#C47C62] hover:bg-[#C47C62]/10 transition-colors"
+                          onClick={() => void handleRevokeInvite(invite.tokenId)}
+                          disabled={!isOnline || revokingTokenId === invite.tokenId}
+                          className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-[#C47C62] hover:bg-[#C47C62]/10 disabled:opacity-50 transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                          Revoke
+                          {revokingTokenId === invite.tokenId ? 'Revoking...' : 'Revoke'}
                         </button>
                       </div>
                     )}

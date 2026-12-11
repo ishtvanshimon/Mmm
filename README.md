@@ -105,6 +105,7 @@ Captured on mobile viewport (`412x915`) showing the core workflows:
 | **Phase 5** | Weekly Meal Planner | Completed | Monday–Sunday **Lunch** & **Dinner** slots, linked recipes or custom meals, serving adjustments, cumulative chronological FEFO stock readiness across the week, copy previous week, clear week, confirmed cooking links, and one-tap weekly shopping list generation. |
 | **Phase 6** | Barcode Scanning & Product Lookup | Completed | Android mobile-first camera barcode scanner (native `BarcodeDetector` + `@zxing/browser` fallback), flashlight & camera switch controls, manual EAN/UPC entry fallback, Open Food Facts API v2 lookup with deterministic quantity/category mapping, household barcode memory, and confirmation-first prefill into `InventoryFormModal`. |
 | **Phase 7** | Smart Expiration-Priority Suggestions & Polish | Completed | Deterministic expiration-priority recipe ranking (`Today > Within 3d > Within 7d`, excluding already-expired batches), live **Smart Recipe Suggestions** cards on Home with deep-linking to `RecipeDetailView`, **Sort: Smart** & **Uses Expiring** filter in Recipes, waste-prevention callouts, and dead-code/keyboard polish. |
+| **QA Pass** | End-to-End Mobile QA & Hardening | Completed | Full static, security, and live mobile (`412x915`) end-to-end verification across all workflows; hardened recipe `https://` image URL validation, household-scoped invitation filtering, live-snapshot modal/idempotency stability, barcode lookup race guards, Meal Plan offline/error handling, 0-qty stepper guards, and `Escape`-key modal dismissal. |
 
 ---
 
@@ -137,6 +138,13 @@ During iterative development across Phases 1–7, the following user-driven impr
    - Implemented deterministic expiration-priority recipe scoring (`src/lib/recommendationLogic.ts`) that ranks meals rescuing safe, soon-to-expire stock (`today`, `1–3 days`, `4–7 days`) alongside real-time ingredient coverage while excluding already-expired batches from rescue bonuses.
    - Upgraded the **Home** dashboard's Smart Recipe Suggestions section with top actionable recipe cards linking directly into `RecipeDetailView`, added **Sort: Smart** and **Uses Expiring** filtering to **Recipes**, added waste-prevention callouts inside recipe detail views, added `Escape`-key modal close support to the scanner, and removed obsolete Phase 1 placeholder views.
 
+7. **End-to-End QA Audit, Edge-Case Fixes & Hardening**:
+   - **Security & Input Validation**: Hardened `validateRecipeInput` to strictly require valid `https://` URLs for optional recipe images (blocking `javascript:`, `data:`, `http://`, and malformed URLs) matching inventory URL validation.
+   - **Household Isolation & Invite UX**: Scoped `HouseholdContext` invitations strictly to the active `household.id` so invites created in a previous household never appear after logging out or switching, cleared stale household references before ending logout/switch transitions to eliminate transient `permission-denied` listener races, reset workspace navigation state back to **Home** when changing households, and added offline guards, busy state, and error/success feedback to invitation revocation in **Settings**.
+   - **Real-Time Sync & Idempotency Stability**: Stabilized session initialization in `CookRecipeModal`, `ConfirmPurchaseModal`, `MultiUseCheckModal`, and `GenerateShoppingModal` so background Firestore snapshot updates from a paired phone never reset in-progress user selections or regenerate transaction `idempotencyKey` values mid-session.
+   - **Async Race & Offline Safety**: Added request-ID cancellation guards in `BarcodeScannerModal` so closing or restarting a scan ignores stale Open Food Facts responses; added `try/catch` error banners and `!isOnline` guards across all mutating actions in `MealPlanView`.
+   - **Ranking Consistency & Accessibility**: Aligned **Recipes → Sort: Smart** total-time (`preparationTime + cookingTime`) tie-breaking with **Home → Smart Recipe Suggestions**, disabled the `-` quantity stepper when a batch is already at `0`, and added a shared `useEscapeKey` hook across confirmation dialogs and modals.
+
 ---
 
 ## Architecture Overview
@@ -162,6 +170,7 @@ During iterative development across Phases 1–7, the following user-driven impr
     │   ├── shoppingLogic.ts
     │   └── mealPlanLogic.ts
     ├── services/                # Firestore subscriptions, transactions, & write batches
+    ├── hooks/                   # Shared hooks (online status, PWA install, Escape-key modal dismissal)
     ├── context/                 # React Context providers syncing Firestore state
     ├── components/              # Reusable modals, nav bars, dialogs, & mascot
     ├── features/                # Screen views (Home, Inventory, Recipes, Shopping, MealPlan, Settings)
@@ -192,18 +201,18 @@ Automated tests and static checks are run via Vitest, ESLint, and TypeScript:
 | :--- | :--- | :--- |
 | `src/__tests__/householdValidation.test.ts` | Household names, device labels, invite code formatting & time greetings | 8 |
 | `src/__tests__/inventoryLogic.test.ts` | Batch validation, expiration statuses, FEFO sorting, empty dated cleanup, `isMultiUse` | 10 |
-| `src/__tests__/recipeLogic.test.ts` | Recipe validation, serving scaling, exact unit conversions, FEFO deduction planning | 9 |
+| `src/__tests__/recipeLogic.test.ts` | Recipe validation (`https://` URLs), serving scaling, exact unit conversions, FEFO deduction planning, smart sort tie-breaking | 11 |
 | `src/__tests__/shoppingLogic.test.ts` | Shopping aggregation, incompatible units, low-stock needs, `isMultiUse` confirmation actions | 8 |
 | `src/__tests__/mealPlanLogic.test.ts` | Monday week bounds, slot validation, cumulative weekly FEFO readiness, repeated recipes | 5 |
 | `src/__tests__/barcodeLogic.test.ts` | Barcode validation, quantity/multipack parsing, Open Food Facts mapping, HTTPS sanitization, household match | 8 |
 | `src/__tests__/recommendationLogic.test.ts` | Expiration-priority ranking, food-safety expired exclusion, duplicate-row deduplication, smart sort/filter | 6 |
 | `src/__tests__/securityRules.test.ts` | Default-deny gate, token locking, household member scoping, blueprint path alignment | 11 |
-| **Total** | **All 8 test suites** | **65** |
+| **Total** | **All 8 test suites** | **67** |
 
 ### Verification Scope Notes
 - Unit tests verify pure domain logic and static invariants in `firestore.rules` and `firebase-blueprint.json`.
 - `npm run lint:rules` runs `@firebase/eslint-plugin-security-rules` against `firestore.rules`.
-- Live Firestore Emulator integration tests and end-to-end headless browser tests are not automated in CI; verify real-time multi-device flows in two browser sessions or devices after deploying rules changes.
+- End-to-end mobile browser QA (`412x915`) has been verified manually across onboarding, inventory, barcode lookup, recipes, FEFO cooking, shopping checkout/restore, weekly meal planning, smart recommendations, and settings against live Firebase Firestore. Automated multi-device Firestore Emulator tests are not yet configured in CI; re-verify multi-device flows after any future `firestore.rules` changes.
 
 ---
 

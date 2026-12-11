@@ -10,6 +10,7 @@ import {
   sortBatchesFefo,
   validateRecipeInput,
 } from '../lib/recipeLogic';
+import { evaluateRecipeRecommendation } from '../lib/recommendationLogic';
 import type { InventoryItem } from '../types/inventory';
 import type { Recipe } from '../types/recipe';
 
@@ -315,4 +316,64 @@ describe('Phase 3 — Recipe Scaling, Availability & FEFO Deductions', () => {
     expect(summary.items[1].isMultiUse).toBe(true);
     expect(summary.items[2].isMultiUse).toBe(true);
   });
+
+  it('rejects non-HTTPS or malformed imageUrl values in validateRecipeInput', () => {
+    const baseInput = {
+      name: 'Roasted Carrots',
+      preparationTime: 10,
+      cookingTime: 25,
+      servings: 2,
+      category: 'Dinner',
+      ingredients: [{ name: 'Carrots', quantity: 500, unit: 'g' }],
+      instructions: ['Roast until tender.'],
+    };
+
+    for (const badUrl of [
+      'javascript:alert(1)',
+      'data:image/svg+xml,<svg/>',
+      'http://example.com/carrots.jpg',
+      'not-a-url',
+    ]) {
+      const res = validateRecipeInput({ ...baseInput, imageUrl: badUrl });
+      expect(res.valid).toBe(false);
+      expect(res.errors.some((e) => e.toLowerCase().includes('https://'))).toBe(true);
+    }
+
+    const ok = validateRecipeInput({
+      ...baseInput,
+      imageUrl: 'https://images.example.com/roasted-carrots.jpg',
+    });
+    expect(ok.valid).toBe(true);
+    expect(ok.data?.imageUrl).toBe('https://images.example.com/roasted-carrots.jpg');
+  });
+
+  it('uses preparationTime + cookingTime as tie-breaker in smart sort to match Home recommendations', () => {
+    const milk = makeBatch({ id: 'b_milk', productName: 'Whole Milk', quantity: 5, unit: 'L' });
+    const slow = makeRecipe({
+      id: 'slow',
+      name: 'Apple Pie',
+      preparationTime: 30,
+      cookingTime: 45,
+    });
+    const quick = makeRecipe({
+      id: 'quick',
+      name: 'Zucchini Stir-Fry',
+      preparationTime: 15,
+      cookingTime: 25,
+    });
+
+    const recommendationById = {
+      slow: evaluateRecipeRecommendation(slow, [milk], undefined, '2026-12-11'),
+      quick: evaluateRecipeRecommendation(quick, [milk], undefined, '2026-12-11'),
+    };
+
+    expect(recommendationById.slow.score).toBe(recommendationById.quick.score);
+
+    const sorted = filterAndSortRecipes([slow, quick], {
+      sort: 'smart',
+      recommendationById,
+    });
+    expect(sorted.map((r) => r.id)).toEqual(['quick', 'slow']);
+  });
 });
+

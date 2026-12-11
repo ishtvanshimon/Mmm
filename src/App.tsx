@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { BottomNav } from './components/BottomNav';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { MouseMascot } from './components/MouseMascot';
@@ -42,6 +42,13 @@ const KitchenWorkspace: React.FC = () => {
     openAdd: boolean;
     openGenerate: boolean;
   }>({ openAdd: false, openGenerate: false });
+
+  useEffect(() => {
+    setActiveTab('home');
+    setInventoryIntent({ filterView: 'all', openAdd: false, openScanner: false });
+    setRecipeIntent({ openAdd: false, openRecipeId: null });
+    setShoppingIntent({ openAdd: false, openGenerate: false });
+  }, [household?.id]);
 
   const handleOpenInventory = useCallback(
     (options?: {

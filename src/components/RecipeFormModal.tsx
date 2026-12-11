@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Plus, Trash2, X } from 'lucide-react';
 import { useInventory } from '../context/InventoryContext';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { normalizeProductName } from '../lib/inventoryLogic';
 import { validateRecipeInput } from '../lib/recipeLogic';
 import { ALL_DEFAULT_UNITS, COOKING_UNITS, METRIC_UNITS } from '../types/inventory';
@@ -76,6 +77,8 @@ export const RecipeFormModal: React.FC<RecipeFormModalProps> = ({
   const [instructions, setInstructions] = useState<string[]>(['']);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEscapeKey(open && !submitting, onClose);
 
   useEffect(() => {
     if (!open) return;

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, X } from 'lucide-react';
 import { useInventory } from '../context/InventoryContext';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { inferShoppingCategory, validateShoppingItemInput } from '../lib/shoppingLogic';
 import {
   ALL_DEFAULT_UNITS,
@@ -43,6 +44,8 @@ export const ShoppingFormModal: React.FC<ShoppingFormModalProps> = ({
   const [mergeCompatible, setMergeCompatible] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEscapeKey(open && !submitting, onClose);
 
   useEffect(() => {
     if (!open) return;

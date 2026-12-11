@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -10,6 +10,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useInventory } from '../context/InventoryContext';
 import { useRecipes } from '../context/RecipeContext';
 import { useShopping } from '../context/ShoppingContext';
@@ -51,9 +52,25 @@ export const GenerateShoppingModal: React.FC<GenerateShoppingModalProps> = ({
   >({});
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const sessionKeyRef = useRef<string | null>(null);
+
+  useEscapeKey(open && !submitting, onClose);
+
+  const initialSelectionsKey = useMemo(
+    () => (initialRecipeSelections ?? []).map((sel) => `${sel.recipeId}:${sel.servings}`).join('|'),
+    [initialRecipeSelections]
+  );
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      sessionKeyRef.current = null;
+      return;
+    }
+    if (sessionKeyRef.current === initialSelectionsKey) {
+      return;
+    }
+    sessionKeyRef.current = initialSelectionsKey;
+
     setErrorMessage(null);
     setMultiUseDecisions({});
     const nextMap: Record<string, number> = {};
@@ -64,7 +81,7 @@ export const GenerateShoppingModal: React.FC<GenerateShoppingModalProps> = ({
       }
     }
     setSelectedServingsById(nextMap);
-  }, [open, initialRecipeSelections]);
+  }, [open, initialSelectionsKey, initialRecipeSelections]);
 
   const selections = useMemo(() => {
     const list: { recipe: Recipe; targetServings: number }[] = [];

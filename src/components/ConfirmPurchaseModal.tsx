@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, ShoppingBag, X } from 'lucide-react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { formatQuantity } from '../lib/inventoryLogic';
 import { generatePurchaseTransactionId, validatePurchaseConfirmInput } from '../lib/shoppingLogic';
 import { STORAGE_LOCATIONS, type StorageLocation } from '../types/inventory';
@@ -44,9 +45,21 @@ export const ConfirmPurchaseModal: React.FC<ConfirmPurchaseModalProps> = ({
   const [expirationDate, setExpirationDate] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const sessionKeyRef = useRef<string | null>(null);
+
+  useEscapeKey(open && !submitting, onClose);
 
   useEffect(() => {
-    if (!open || !item) return;
+    if (!open || !item) {
+      sessionKeyRef.current = null;
+      return;
+    }
+
+    if (sessionKeyRef.current === item.id) {
+      return;
+    }
+    sessionKeyRef.current = item.id;
+
     setErrorMessage(null);
     setIdempotencyKey(generatePurchaseTransactionId());
     setPurchasedQuantity(String(item.quantity));

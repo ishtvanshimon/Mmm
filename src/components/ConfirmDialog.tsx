@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, X } from 'lucide-react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -28,6 +29,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   secondaryLabel,
   onSecondary,
 }) => {
+  useEscapeKey(open && !busy, onCancel);
+
   if (!open) return null;
 
   return (

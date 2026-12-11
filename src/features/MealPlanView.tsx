@@ -19,6 +19,7 @@ import { CookRecipeModal } from '../components/CookRecipeModal';
 import { GenerateShoppingModal } from '../components/GenerateShoppingModal';
 import { MealPlanSlotModal } from '../components/MealPlanSlotModal';
 import { MouseMascot } from '../components/MouseMascot';
+import { useHousehold } from '../context/HouseholdContext';
 import { useInventory } from '../context/InventoryContext';
 import { useMealPlan } from '../context/MealPlanContext';
 import { useRecipes } from '../context/RecipeContext';
@@ -51,6 +52,7 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
   onOpenRecipes,
   onOpenShopping,
 }) => {
+  const { isOnline } = useHousehold();
   const { items: inventoryItems } = useInventory();
   const { recipes, cookRecipe } = useRecipes();
   const {
@@ -87,6 +89,7 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
   const [busyAction, setBusyAction] = useState(false);
   const [busySlotId, setBusySlotId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
+    type?: 'success' | 'error';
     text: string;
     showShoppingLink?: boolean;
   } | null>(null);
@@ -134,7 +137,7 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
     if (!slot.recipeId) return;
     const recipe = recipesById.get(slot.recipeId);
     if (!recipe) {
-      setFeedback({ text: 'The linked recipe was deleted from your cookbook.' });
+      setFeedback({ type: 'error', text: 'The linked recipe was deleted from your cookbook.' });
       return;
     }
     const availability = evaluateRecipeAvailability(recipe, inventoryItems, slot.servings);
@@ -171,6 +174,7 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
       await adjustSlotServings(slot.id, nextServings);
     } catch (error) {
       setFeedback({
+        type: 'error',
         text: error instanceof Error ? error.message : 'Could not update servings.',
       });
     } finally {
@@ -182,9 +186,10 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
     setBusySlotId(slot.id);
     try {
       await resetSlotCooked(slot.id);
-      setFeedback({ text: `Marked "${slot.mealTitle}" as planned again.` });
+      setFeedback({ type: 'success', text: `Marked "${slot.mealTitle}" as planned again.` });
     } catch (error) {
       setFeedback({
+        type: 'error',
         text: error instanceof Error ? error.message : 'Could not reset cooked status.',
       });
     } finally {
@@ -197,8 +202,17 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
     setBusyAction(true);
     try {
       await removeSlot(deleteSlotTarget.id);
-      setFeedback({ text: `Removed "${deleteSlotTarget.mealTitle}" from the week.` });
+      setFeedback({
+        type: 'success',
+        text: `Removed "${deleteSlotTarget.mealTitle}" from the week.`,
+      });
       setDeleteSlotTarget(null);
+    } catch (error) {
+      setDeleteSlotTarget(null);
+      setFeedback({
+        type: 'error',
+        text: error instanceof Error ? error.message : 'Could not remove planned meal.',
+      });
     } finally {
       setBusyAction(false);
     }
@@ -210,7 +224,14 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
       const removed = await clearWeek(weekSlots);
       setClearWeekDialogOpen(false);
       setFeedback({
+        type: 'success',
         text: `Cleared ${removed} planned ${removed === 1 ? 'meal' : 'meals'} for ${weekRangeLabel}.`,
+      });
+    } catch (error) {
+      setClearWeekDialogOpen(false);
+      setFeedback({
+        type: 'error',
+        text: error instanceof Error ? error.message : 'Could not clear this week.',
       });
     } finally {
       setBusyAction(false);
@@ -229,9 +250,16 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
             } kept unchanged)`
           : '';
       setFeedback({
+        type: 'success',
         text: `Copied ${res.copiedCount} ${
           res.copiedCount === 1 ? 'meal' : 'meals'
         } from previous week${skippedMsg}.`,
+      });
+    } catch (error) {
+      setCopyWeekDialogOpen(false);
+      setFeedback({
+        type: 'error',
+        text: error instanceof Error ? error.message : 'Could not copy previous week.',
       });
     } finally {
       setBusyAction(false);
@@ -255,7 +283,7 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
           <button
             type="button"
             onClick={() => setGenerateOpen(true)}
-            disabled={weeklyRecipeSelections.length === 0}
+            disabled={weeklyRecipeSelections.length === 0 || !isOnline}
             className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#173D30] px-4 py-2.5 text-sm font-semibold text-[#FFFDF7] hover:bg-[#102B23] disabled:opacity-50 transition-colors shrink-0"
           >
             <ShoppingBag className="w-4 h-4" />
@@ -308,7 +336,8 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
               <button
                 type="button"
                 onClick={() => setCopyWeekDialogOpen(true)}
-                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-[#173D30]/20 px-3.5 py-2 text-xs font-semibold text-[#173D30] hover:bg-[#F5F0E6] transition-colors"
+                disabled={!isOnline}
+                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-[#173D30]/20 px-3.5 py-2 text-xs font-semibold text-[#173D30] hover:bg-[#F5F0E6] disabled:opacity-50 transition-colors"
               >
                 <Copy className="w-3.5 h-3.5" />
                 Copy Previous Week
@@ -318,7 +347,8 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
               <button
                 type="button"
                 onClick={() => setClearWeekDialogOpen(true)}
-                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-[#C47C62]/35 px-3.5 py-2 text-xs font-semibold text-[#A5583F] hover:bg-[#C47C62]/10 transition-colors"
+                disabled={!isOnline}
+                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-[#C47C62]/35 px-3.5 py-2 text-xs font-semibold text-[#A5583F] hover:bg-[#C47C62]/10 disabled:opacity-50 transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 Clear Week
@@ -366,8 +396,12 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
 
       {feedback && (
         <div
-          role="status"
-          className="rounded-2xl border border-[#173D30]/20 bg-[#A5B6A1]/22 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm text-[#102B23]"
+          role={feedback.type === 'error' ? 'alert' : 'status'}
+          className={`rounded-2xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm text-[#102B23] ${
+            feedback.type === 'error'
+              ? 'border-[#C47C62]/35 bg-[#C47C62]/12'
+              : 'border-[#173D30]/20 bg-[#A5B6A1]/22'
+          }`}
         >
           <span>{feedback.text}</span>
           <div className="flex items-center gap-3">
@@ -426,7 +460,8 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setCopyWeekDialogOpen(true)}
-                  className="min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-[#173D30]/25 bg-[#F5F0E6] px-4 py-2 text-xs font-semibold text-[#173D30] hover:bg-[#A5B6A1]/25 shrink-0"
+                  disabled={!isOnline}
+                  className="min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-[#173D30]/25 bg-[#F5F0E6] px-4 py-2 text-xs font-semibold text-[#173D30] hover:bg-[#A5B6A1]/25 disabled:opacity-50 shrink-0"
                 >
                   <Copy className="w-4 h-4" />
                   Copy Previous Week ({previousWeekSlots.length})
@@ -482,6 +517,7 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
                           <button
                             key={mealType}
                             type="button"
+                            disabled={!isOnline}
                             onClick={() =>
                               setSlotModalTarget({
                                 dayOfWeek: day.dayOfWeek,
@@ -490,7 +526,7 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
                                 existingSlot: null,
                               })
                             }
-                            className="w-full min-h-[52px] rounded-2xl border border-dashed border-[#173D30]/22 bg-[#F5F0E6]/45 px-4 py-3 flex items-center justify-between text-left hover:bg-[#F5F0E6] hover:border-[#173D30]/40 transition-colors"
+                            className="w-full min-h-[52px] rounded-2xl border border-dashed border-[#173D30]/22 bg-[#F5F0E6]/45 px-4 py-3 flex items-center justify-between text-left hover:bg-[#F5F0E6] hover:border-[#173D30]/40 disabled:opacity-50 transition-colors"
                           >
                             <div className="flex items-center gap-2.5">
                               <CalendarDays className="w-4 h-4 text-[#173D30]/60" />
@@ -538,7 +574,7 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => void handleAdjustServings(slot, -1)}
-                                disabled={isCooked || slot.servings <= 1 || isSlotBusy}
+                                disabled={isCooked || slot.servings <= 1 || isSlotBusy || !isOnline}
                                 aria-label={`Decrease servings for ${slot.mealTitle}`}
                                 className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg border border-[#173D30]/20 bg-[#F5F0E6] text-[#173D30] disabled:opacity-40"
                               >
@@ -550,7 +586,7 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => void handleAdjustServings(slot, 1)}
-                                disabled={isCooked || slot.servings >= 100 || isSlotBusy}
+                                disabled={isCooked || slot.servings >= 100 || isSlotBusy || !isOnline}
                                 aria-label={`Increase servings for ${slot.mealTitle}`}
                                 className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg border border-[#173D30]/20 bg-[#F5F0E6] text-[#173D30] disabled:opacity-40"
                               >
@@ -633,8 +669,8 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleOpenCookSlot(slot)}
-                                disabled={isSlotBusy}
-                                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[#173D30] px-3 py-1.5 text-xs font-semibold text-[#FFFDF7] hover:bg-[#102B23] transition-colors"
+                                disabled={isSlotBusy || !isOnline}
+                                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[#173D30] px-3 py-1.5 text-xs font-semibold text-[#FFFDF7] hover:bg-[#102B23] disabled:opacity-50 transition-colors"
                               >
                                 <ChefHat className="w-3.5 h-3.5" />
                                 Cook
@@ -644,8 +680,8 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => void handleResetCooked(slot)}
-                                disabled={isSlotBusy}
-                                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[#173D30]/20 px-3 py-1.5 text-xs font-medium text-[#173D30] hover:bg-[#F5F0E6] transition-colors"
+                                disabled={isSlotBusy || !isOnline}
+                                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[#173D30]/20 px-3 py-1.5 text-xs font-medium text-[#173D30] hover:bg-[#F5F0E6] disabled:opacity-50 transition-colors"
                               >
                                 <RotateCcw className="w-3.5 h-3.5" />
                                 Reset Cooked
@@ -661,8 +697,8 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
                                   existingSlot: slot,
                                 })
                               }
-                              disabled={isSlotBusy}
-                              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[#173D30]/20 px-3 py-1.5 text-xs font-medium text-[#102B23] hover:bg-[#F5F0E6] transition-colors"
+                              disabled={isSlotBusy || !isOnline}
+                              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[#173D30]/20 px-3 py-1.5 text-xs font-medium text-[#102B23] hover:bg-[#F5F0E6] disabled:opacity-50 transition-colors"
                             >
                               <Pencil className="w-3.5 h-3.5" />
                               Edit
@@ -670,9 +706,9 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
                             <button
                               type="button"
                               onClick={() => setDeleteSlotTarget(slot)}
-                              disabled={isSlotBusy}
+                              disabled={isSlotBusy || !isOnline}
                               aria-label={`Remove ${slot.mealTitle}`}
-                              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[#C47C62]/30 px-3 py-1.5 text-xs font-medium text-[#A5583F] hover:bg-[#C47C62]/10 transition-colors"
+                              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[#C47C62]/30 px-3 py-1.5 text-xs font-medium text-[#A5583F] hover:bg-[#C47C62]/10 disabled:opacity-50 transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                               Remove

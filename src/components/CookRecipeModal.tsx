@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, AlertTriangle, CheckCircle2, ChefHat, X } from 'lucide-react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { formatQuantity } from '../lib/inventoryLogic';
 import {
   aggregateBatchDeductions,
@@ -34,9 +35,22 @@ export const CookRecipeModal: React.FC<CookRecipeModalProps> = ({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const sessionKeyRef = useRef<string | null>(null);
+
+  useEscapeKey(open && !submitting, onClose);
 
   useEffect(() => {
-    if (!open || !availability) return;
+    if (!open || !recipe || !availability) {
+      sessionKeyRef.current = null;
+      return;
+    }
+
+    const nextSessionKey = `${recipe.id}:${availability.targetServings}`;
+    if (sessionKeyRef.current === nextSessionKey) {
+      return;
+    }
+    sessionKeyRef.current = nextSessionKey;
+
     setErrorMessage(null);
     setIdempotencyKey(generateCookingTransactionId());
     const initialIds = new Set<string>();
@@ -46,7 +60,7 @@ export const CookRecipeModal: React.FC<CookRecipeModalProps> = ({
       }
     }
     setSelectedIds(initialIds);
-  }, [open, availability]);
+  }, [open, recipe, availability]);
 
   const aggregatedDeductions = useMemo(() => {
     if (!availability) return [];

@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { useRecipes } from '../context/RecipeContext';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import {
   DAY_LABELS,
   MEAL_TYPE_LABELS,
@@ -56,6 +57,8 @@ export const MealPlanSlotModal: React.FC<MealPlanSlotModalProps> = ({
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEscapeKey(open && !submitting, onClose);
 
   useEffect(() => {
     if (!open) return;

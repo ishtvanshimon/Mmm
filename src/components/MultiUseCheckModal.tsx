@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -8,6 +8,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useInventory } from '../context/InventoryContext';
 import { useRecipes } from '../context/RecipeContext';
 import { useShopping } from '../context/ShoppingContext';
@@ -46,12 +47,27 @@ export const MultiUseCheckModal: React.FC<MultiUseCheckModalProps> = ({
   >({});
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const sessionKeyRef = useRef<string | null>(null);
+
+  useEscapeKey(open && !submitting, onClose);
+
+  const selectionsKey = useMemo(
+    () => selections.map((sel) => `${sel.recipeId}:${sel.servings}`).join('|'),
+    [selections]
+  );
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      sessionKeyRef.current = null;
+      return;
+    }
+    if (sessionKeyRef.current === selectionsKey) {
+      return;
+    }
+    sessionKeyRef.current = selectionsKey;
     setDecisionsByKey({});
     setErrorMessage(null);
-  }, [open, selections]);
+  }, [open, selectionsKey]);
 
   const recipeSelections = useMemo(() => {
     const list: { recipe: Recipe; targetServings: number }[] = [];

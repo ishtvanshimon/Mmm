@@ -100,6 +100,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
   const zxingControlsRef = useRef<IScannerControls | null>(null);
   const nativeTimerRef = useRef<number | null>(null);
   const captureLockRef = useRef(false);
+  const lookupRequestIdRef = useRef(0);
   const inventoryItemsRef = useRef<InventoryItem[]>(inventoryItems);
 
   useEffect(() => {
@@ -145,6 +146,8 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
         return;
       }
 
+      const requestId = ++lookupRequestIdRef.current;
+
       stopCamera();
       setManualError(null);
       setImageLoadFailed(false);
@@ -156,14 +159,18 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
           validation.normalized,
           inventoryItemsRef.current
         );
+        if (requestId !== lookupRequestIdRef.current) return;
         setLookupResult(result);
       } catch (error) {
+        if (requestId !== lookupRequestIdRef.current) return;
         setManualError(
           error instanceof Error ? error.message : 'Unable to look up that barcode.'
         );
         captureLockRef.current = false;
       } finally {
-        setLookingUpCode(null);
+        if (requestId === lookupRequestIdRef.current) {
+          setLookingUpCode(null);
+        }
       }
     },
     [stopCamera]
@@ -171,6 +178,8 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
 
   // Reset modal state on open/close
   useEffect(() => {
+    lookupRequestIdRef.current += 1;
+
     if (!open) {
       stopCamera();
       captureLockRef.current = false;
@@ -432,6 +441,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
   };
 
   const handleScanAnother = () => {
+    lookupRequestIdRef.current += 1;
     captureLockRef.current = false;
     setLookupResult(null);
     setLookingUpCode(null);

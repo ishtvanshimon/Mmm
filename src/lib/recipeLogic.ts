@@ -395,8 +395,19 @@ export function validateRecipeInput(input: RecipeFormInput): RecipeValidationRes
   }
 
   const imageUrl = input.imageUrl?.trim() || undefined;
-  if (imageUrl && imageUrl.length > 500) {
-    errors.push('Image URL must be 500 characters or fewer.');
+  if (imageUrl) {
+    if (imageUrl.length > 500) {
+      errors.push('Image URL must be 500 characters or fewer.');
+    } else {
+      try {
+        const parsed = new URL(imageUrl);
+        if (parsed.protocol !== 'https:') {
+          errors.push('Image URL must start with https://.');
+        }
+      } catch {
+        errors.push('Image URL must be a valid https:// URL.');
+      }
+    }
   }
 
   const prepRaw =
@@ -583,6 +594,11 @@ export function filterAndSortRecipes(
         if (recA.missingOrPartialCount !== recB.missingOrPartialCount) {
           return recA.missingOrPartialCount - recB.missingOrPartialCount;
         }
+      }
+      const aTotalTime = a.preparationTime + a.cookingTime;
+      const bTotalTime = b.preparationTime + b.cookingTime;
+      if (aTotalTime !== bTotalTime) {
+        return aTotalTime - bTotalTime;
       }
       return a.normalizedName.localeCompare(b.normalizedName);
     });

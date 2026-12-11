@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, ChevronDown, ChevronUp, Package, ScanBarcode, X } from 'lucide-react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { validateInventoryInput } from '../lib/inventoryLogic';
 import type { BarcodePrefillDraft } from '../types/barcode';
 import {
@@ -55,6 +56,8 @@ export const InventoryFormModal: React.FC<InventoryFormModalProps> = ({
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEscapeKey(open && !submitting, onClose);
 
   useEffect(() => {
     if (!open) return;

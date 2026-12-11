@@ -614,7 +614,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     <button
                       type="button"
                       onClick={() => void handleStepQuantity(item, -1)}
-                      disabled={isBusy || !isOnline}
+                      disabled={isBusy || !isOnline || item.quantity <= 0}
                       aria-label={`Decrease ${item.productName} quantity`}
                       className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border border-[#173D30]/20 bg-[#F5F0E6] text-[#173D30] hover:bg-[#A5B6A1]/25 disabled:opacity-45 transition-colors"
                     >
