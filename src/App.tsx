@@ -18,6 +18,7 @@ import { SettingsView } from './features/SettingsView';
 import { ShoppingView } from './features/ShoppingView';
 import type { AppTab } from './types/household';
 import type { InventoryFilterView } from './types/inventory';
+import type { RecipeReadinessFilter, RecipeSortMode } from './types/recipe';
 
 const KitchenWorkspace: React.FC = () => {
   const { authReady, authError, profileReady, userProfile, household, syncStatus } = useHousehold();
@@ -31,7 +32,12 @@ const KitchenWorkspace: React.FC = () => {
     openAdd: false,
     openScanner: false,
   });
-  const [recipeIntent, setRecipeIntent] = useState<{ openAdd: boolean }>({ openAdd: false });
+  const [recipeIntent, setRecipeIntent] = useState<{
+    openAdd: boolean;
+    openRecipeId: string | null;
+    sortMode?: RecipeSortMode;
+    readinessFilter?: RecipeReadinessFilter;
+  }>({ openAdd: false, openRecipeId: null });
   const [shoppingIntent, setShoppingIntent] = useState<{
     openAdd: boolean;
     openGenerate: boolean;
@@ -57,13 +63,31 @@ const KitchenWorkspace: React.FC = () => {
     setInventoryIntent((prev) => ({ ...prev, openAdd: false, openScanner: false }));
   }, []);
 
-  const handleOpenRecipes = useCallback((options?: { openAdd?: boolean }) => {
-    setRecipeIntent({ openAdd: Boolean(options?.openAdd) });
-    setActiveTab('recipes');
-  }, []);
+  const handleOpenRecipes = useCallback(
+    (options?: {
+      openAdd?: boolean;
+      openRecipeId?: string;
+      sortMode?: RecipeSortMode;
+      readinessFilter?: RecipeReadinessFilter;
+    }) => {
+      setRecipeIntent({
+        openAdd: Boolean(options?.openAdd),
+        openRecipeId: options?.openRecipeId ?? null,
+        sortMode: options?.sortMode,
+        readinessFilter: options?.readinessFilter,
+      });
+      setActiveTab('recipes');
+    },
+    []
+  );
 
   const handleConsumeRecipeIntent = useCallback(() => {
-    setRecipeIntent({ openAdd: false });
+    setRecipeIntent({
+      openAdd: false,
+      openRecipeId: null,
+      sortMode: undefined,
+      readinessFilter: undefined,
+    });
   }, []);
 
   const handleOpenShopping = useCallback(
@@ -134,6 +158,9 @@ const KitchenWorkspace: React.FC = () => {
         {activeTab === 'recipes' && (
           <RecipesView
             openAddOnMount={recipeIntent.openAdd}
+            initialRecipeId={recipeIntent.openRecipeId}
+            initialSortMode={recipeIntent.sortMode}
+            initialReadinessFilter={recipeIntent.readinessFilter}
             onConsumeIntent={handleConsumeRecipeIntent}
           />
         )}

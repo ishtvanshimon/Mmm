@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { evaluateRecipeAvailability } from '../lib/recipeLogic';
+import { rankRecommendedRecipes } from '../lib/recommendationLogic';
 import {
   addRecipe as addRecipeService,
   confirmRecipeCooking as confirmRecipeCookingService,
@@ -15,6 +16,7 @@ import type {
   RecipeAvailabilitySummary,
   RecipeFormInput,
 } from '../types/recipe';
+import type { RecipeRecommendation } from '../types/recommendation';
 import { useHousehold } from './HouseholdContext';
 import { useInventory } from './InventoryContext';
 
@@ -23,6 +25,8 @@ interface RecipeContextValue {
   cookingTransactions: CookingTransaction[];
   loading: boolean;
   availabilityById: Record<string, RecipeAvailabilitySummary>;
+  recommendations: RecipeRecommendation[];
+  recommendationById: Record<string, RecipeRecommendation>;
   createRecipe: (input: RecipeFormInput) => Promise<string>;
   editRecipe: (recipeId: string, input: RecipeFormInput) => Promise<void>;
   copyRecipe: (source: Recipe) => Promise<string>;
@@ -83,6 +87,19 @@ export const RecipeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
     return map;
   }, [recipes, inventoryItems]);
+
+  const recommendations = useMemo(
+    () => rankRecommendedRecipes(recipes, inventoryItems, availabilityById),
+    [recipes, inventoryItems, availabilityById]
+  );
+
+  const recommendationById = useMemo(() => {
+    const map: Record<string, RecipeRecommendation> = {};
+    for (const rec of recommendations) {
+      map[rec.recipe.id] = rec;
+    }
+    return map;
+  }, [recommendations]);
 
   const createRecipe = useCallback(
     async (input: RecipeFormInput) => {
@@ -169,6 +186,8 @@ export const RecipeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     cookingTransactions,
     loading,
     availabilityById,
+    recommendations,
+    recommendationById,
     createRecipe,
     editRecipe,
     copyRecipe,

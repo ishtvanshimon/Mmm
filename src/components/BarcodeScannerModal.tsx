@@ -190,7 +190,18 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
     setManualError(null);
     setCameraError(null);
     setMode(supportsCameraApi ? 'camera' : 'manual');
-  }, [open, stopCamera, supportsCameraApi]);
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        stopCamera();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open, stopCamera, supportsCameraApi, onClose]);
 
   // Start/stop camera scanning lifecycle
   useEffect(() => {

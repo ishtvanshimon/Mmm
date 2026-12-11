@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowUpDown,
   BookOpen,
   CheckCircle2,
   ChefHat,
@@ -11,6 +12,7 @@ import {
   Pencil,
   Plus,
   Search,
+  Sparkles,
   Trash2,
   UtensilsCrossed,
   X,
@@ -24,22 +26,28 @@ import { RecipeFormModal } from '../components/RecipeFormModal';
 import { useHousehold } from '../context/HouseholdContext';
 import { useRecipes } from '../context/RecipeContext';
 import { filterAndSortRecipes } from '../lib/recipeLogic';
+import { formatExpiringMatchSummary } from '../lib/recommendationLogic';
 import {
   RECIPE_CATEGORIES,
   type Recipe,
   type RecipeAvailabilitySummary,
   type RecipeFormInput,
   type RecipeReadinessFilter,
+  type RecipeSortMode,
 } from '../types/recipe';
 import { RecipeDetailView } from './RecipeDetailView';
 
 interface RecipesViewProps {
   openAddOnMount?: boolean;
+  initialRecipeId?: string | null;
+  initialSortMode?: RecipeSortMode;
+  initialReadinessFilter?: RecipeReadinessFilter;
   onConsumeIntent?: () => void;
 }
 
 const READINESS_TABS: { id: RecipeReadinessFilter; label: string }[] = [
   { id: 'all', label: 'All Recipes' },
+  { id: 'expiring', label: 'Uses Expiring' },
   { id: 'ready', label: 'Ready to Cook' },
   { id: 'missing', label: 'Missing Ingredients' },
 ];
@@ -81,6 +89,9 @@ const RecipeCardThumbnail: React.FC<{ imageUrl?: string; name: string; category:
 
 export const RecipesView: React.FC<RecipesViewProps> = ({
   openAddOnMount = false,
+  initialRecipeId = null,
+  initialSortMode,
+  initialReadinessFilter,
   onConsumeIntent,
 }) => {
   const { isOnline } = useHousehold();
@@ -89,6 +100,7 @@ export const RecipesView: React.FC<RecipesViewProps> = ({
     cookingTransactions,
     loading,
     availabilityById,
+    recommendationById,
     createRecipe,
     editRecipe,
     copyRecipe,
@@ -98,8 +110,11 @@ export const RecipesView: React.FC<RecipesViewProps> = ({
 
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
-  const [readinessFilter, setReadinessFilter] = useState<RecipeReadinessFilter>('all');
-  const [selectedRecipeId, setSelectedRecipeId] = useState<string | null>(null);
+  const [readinessFilter, setReadinessFilter] = useState<RecipeReadinessFilter>(
+    initialReadinessFilter ?? 'all'
+  );
+  const [sortMode, setSortMode] = useState<RecipeSortMode>(initialSortMode ?? 'smart');
+  const [selectedRecipeId, setSelectedRecipeId] = useState<string | null>(initialRecipeId);
 
   const [formOpen, setFormOpen] = useState(openAddOnMount);
   const [editingRecipe, setEditingRecipe] = useState<Recipe | null>(null);
@@ -122,13 +137,24 @@ export const RecipesView: React.FC<RecipesViewProps> = ({
   );
 
   useEffect(() => {
-    if (openAddOnMount) {
-      setEditingRecipe(null);
-      setSelectedRecipeId(null);
-      setFormOpen(true);
+    if (openAddOnMount || initialRecipeId || initialSortMode || initialReadinessFilter) {
+      if (initialSortMode) {
+        setSortMode(initialSortMode);
+      }
+      if (initialReadinessFilter) {
+        setReadinessFilter(initialReadinessFilter);
+      }
+      if (openAddOnMount) {
+        setEditingRecipe(null);
+        setSelectedRecipeId(null);
+        setFormOpen(true);
+      } else if (initialRecipeId) {
+        setFormOpen(false);
+        setSelectedRecipeId(initialRecipeId);
+      }
       onConsumeIntent?.();
     }
-  }, [openAddOnMount, onConsumeIntent]);
+  }, [openAddOnMount, initialRecipeId, initialSortMode, initialReadinessFilter, onConsumeIntent]);
 
   const selectedRecipe = useMemo(
     () => (selectedRecipeId ? recipes.find((r) => r.id === selectedRecipeId) ?? null : null),
@@ -155,14 +181,21 @@ export const RecipesView: React.FC<RecipesViewProps> = ({
         search,
         category: categoryFilter,
         readiness: readinessFilter,
+        sort: sortMode,
         availabilityById,
+        recommendationById,
       }),
-    [recipes, search, categoryFilter, readinessFilter, availabilityById]
+    [recipes, search, categoryFilter, readinessFilter, sortMode, availabilityById, recommendationById]
   );
 
   const readyCount = useMemo(
     () => recipes.filter((r) => availabilityById[r.id]?.readyToCook).length,
     [recipes, availabilityById]
+  );
+
+  const expiringMatchCount = useMemo(
+    () => recipes.filter((r) => (recommendationById[r.id]?.expiringMatches.length ?? 0) > 0).length,
+    [recipes, recommendationById]
   );
 
   const handleOpenAdd = () => {
@@ -369,35 +402,52 @@ export const RecipesView: React.FC<RecipesViewProps> = ({
                 )}
               </div>
 
-              <select
-                aria-label="Filter recipes by category"
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-                className="min-h-[44px] rounded-xl border border-[#173D30]/20 bg-[#FFFDF7] px-3.5 py-2 text-sm font-medium text-[#102B23] focus:border-[#173D30] focus:outline-none shrink-0"
-              >
-                {availableCategories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat === 'All' ? 'All Categories' : cat}
-                  </option>
-                ))}
-              </select>
+              <div className="flex items-center gap-2 shrink-0">
+                <select
+                  aria-label="Filter recipes by category"
+                  value={categoryFilter}
+                  onChange={(e) => setCategoryFilter(e.target.value)}
+                  className="min-h-[44px] flex-1 sm:flex-none rounded-xl border border-[#173D30]/20 bg-[#FFFDF7] px-3.5 py-2 text-sm font-medium text-[#102B23] focus:border-[#173D30] focus:outline-none"
+                >
+                  {availableCategories.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat === 'All' ? 'All Categories' : cat}
+                    </option>
+                  ))}
+                </select>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSortMode((prev) => (prev === 'smart' ? 'name_asc' : 'smart'))
+                  }
+                  className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#173D30]/20 bg-[#FFFDF7] px-3.5 py-2 text-sm font-medium text-[#173D30] hover:bg-[#F5F0E6] transition-colors whitespace-nowrap shrink-0"
+                >
+                  <ArrowUpDown className="w-4 h-4" />
+                  <span>{sortMode === 'smart' ? 'Sort: Smart' : 'Sort: A–Z'}</span>
+                </button>
+              </div>
             </div>
 
             <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
               {READINESS_TABS.map(({ id, label }) => {
                 const active = readinessFilter === id;
+                const displayLabel =
+                  id === 'expiring' && expiringMatchCount > 0
+                    ? `${label} (${expiringMatchCount})`
+                    : label;
                 return (
                   <button
                     key={id}
                     type="button"
                     onClick={() => setReadinessFilter(id)}
-                    className={`min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    className={`min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 tabular-nums ${
                       active
                         ? 'bg-[#173D30] text-[#FFFDF7]'
                         : 'bg-[#F5F0E6] text-[#102B23]/75 hover:text-[#102B23]'
                     }`}
                   >
-                    {label}
+                    {displayLabel}
                   </button>
                 );
               })}
@@ -454,8 +504,13 @@ export const RecipesView: React.FC<RecipesViewProps> = ({
             <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {filteredRecipes.map((recipe) => {
                 const summary = availabilityById[recipe.id];
+                const rec = recommendationById[recipe.id];
                 const totalTime = recipe.preparationTime + recipe.cookingTime;
                 const isBusy = busyRecipeId === recipe.id;
+                const expiringSummary =
+                  rec && rec.expiringMatches.length > 0
+                    ? formatExpiringMatchSummary(rec.expiringMatches, 2)
+                    : '';
 
                 return (
                   <li
@@ -524,6 +579,18 @@ export const RecipesView: React.FC<RecipesViewProps> = ({
                             )}
                           </div>
                         )}
+
+                        {expiringSummary && rec && (
+                          <div
+                            className={`flex items-start gap-1.5 text-xs font-medium ${
+                              rec.expiringTodayCount > 0 ? 'text-[#C47C62]' : 'text-[#9E7835]'
+                            }`}
+                          >
+                            <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                            <span>Uses expiring: {expiringSummary}</span>
+                          </div>
+                        )}
+
                         {summary && summary.multiUseCount > 0 && (
                           <p className="text-[11px] font-medium text-[#9E7835] tabular-nums">
                             Reminder: {summary.multiUseCount} multiple-use{' '}

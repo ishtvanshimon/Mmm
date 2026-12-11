@@ -104,13 +104,13 @@ Captured on mobile viewport (`412x915`) showing the core workflows:
 | **Phase 4** | Shared Shopping List & Multi-Use Staples | Completed | Real-time shared list, auto-calculation of missing ingredients from recipes & low-stock items, exact unit-family aggregation, confirmed grocery checkout (`ConfirmPurchaseModal` + `PurchaseTransaction`) creating inventory batches, and **long-term / multiple-use (`isMultiUse`)** availability checks. |
 | **Phase 5** | Weekly Meal Planner | Completed | Monday–Sunday **Lunch** & **Dinner** slots, linked recipes or custom meals, serving adjustments, cumulative chronological FEFO stock readiness across the week, copy previous week, clear week, confirmed cooking links, and one-tap weekly shopping list generation. |
 | **Phase 6** | Barcode Scanning & Product Lookup | Completed | Android mobile-first camera barcode scanner (native `BarcodeDetector` + `@zxing/browser` fallback), flashlight & camera switch controls, manual EAN/UPC entry fallback, Open Food Facts API v2 lookup with deterministic quantity/category mapping, household barcode memory, and confirmation-first prefill into `InventoryFormModal`. |
-| **Phase 7** | Smart Expiration-Priority Suggestions | Planned | Deterministic smart recipe ranking prioritizing ingredients expiring soonest. |
+| **Phase 7** | Smart Expiration-Priority Suggestions & Polish | Completed | Deterministic expiration-priority recipe ranking (`Today > Within 3d > Within 7d`, excluding already-expired batches), live **Smart Recipe Suggestions** cards on Home with deep-linking to `RecipeDetailView`, **Sort: Smart** & **Uses Expiring** filter in Recipes, waste-prevention callouts, and dead-code/keyboard polish. |
 
 ---
 
 ## Notable Changes & Iterations
 
-During iterative development across Phases 1–6, the following user-driven improvements and fixes were implemented:
+During iterative development across Phases 1–7, the following user-driven improvements and fixes were implemented:
 
 1. **Streamlined Inventory Entry & Filtering (Phase 2 Refinement)**:
    - Simplified the **Add Ingredient** workflow by removing unnecessary Storage Location, Category, Purchase Date, and Notes fields from quick-add friction.
@@ -133,6 +133,10 @@ During iterative development across Phases 1–6, the following user-driven impr
    - Built `BarcodeScannerModal` using hardware-accelerated native `BarcodeDetector` on Android Chrome with `@zxing/browser` fallback for cross-browser camera decoding, plus a **Manual Entry** mode for desktop or damaged labels.
    - Added deterministic product parsing (`src/lib/barcodeLogic.ts`) and Open Food Facts API v2 lookup (`src/services/openFoodFactsService.ts`) with session caching, timeout handling, household barcode memory, strict `https://` image sanitization, and explicit user confirmation in `InventoryFormModal` before saving.
 
+6. **Smart Expiration-Priority Recipe Recommendations & Final Polish (Phase 7)**:
+   - Implemented deterministic expiration-priority recipe scoring (`src/lib/recommendationLogic.ts`) that ranks meals rescuing safe, soon-to-expire stock (`today`, `1–3 days`, `4–7 days`) alongside real-time ingredient coverage while excluding already-expired batches from rescue bonuses.
+   - Upgraded the **Home** dashboard's Smart Recipe Suggestions section with top actionable recipe cards linking directly into `RecipeDetailView`, added **Sort: Smart** and **Uses Expiring** filtering to **Recipes**, added waste-prevention callouts inside recipe detail views, added `Escape`-key modal close support to the scanner, and removed obsolete Phase 1 placeholder views.
+
 ---
 
 ## Architecture Overview
@@ -146,7 +150,7 @@ During iterative development across Phases 1–6, the following user-driven impr
 ├── vite.config.ts               # Vite + Tailwind v4 + PWA manifest & Workbox config
 └── src/
     ├── App.tsx                  # Workspace shell, providers, and tab routing
-    ├── types/                   # Domain models (household, inventory, barcode, recipe, shopping, mealPlan)
+    ├── types/                   # Domain models (household, inventory, barcode, recipe, recommendation, shopping, mealPlan)
     ├── lib/                     # Pure deterministic logic & Firebase initialization
     │   ├── firebase.ts
     │   ├── firestoreErrors.ts
@@ -154,6 +158,7 @@ During iterative development across Phases 1–6, the following user-driven impr
     │   ├── inventoryLogic.ts
     │   ├── barcodeLogic.ts
     │   ├── recipeLogic.ts
+    │   ├── recommendationLogic.ts
     │   ├── shoppingLogic.ts
     │   └── mealPlanLogic.ts
     ├── services/                # Firestore subscriptions, transactions, & write batches
@@ -191,8 +196,9 @@ Automated tests and static checks are run via Vitest, ESLint, and TypeScript:
 | `src/__tests__/shoppingLogic.test.ts` | Shopping aggregation, incompatible units, low-stock needs, `isMultiUse` confirmation actions | 8 |
 | `src/__tests__/mealPlanLogic.test.ts` | Monday week bounds, slot validation, cumulative weekly FEFO readiness, repeated recipes | 5 |
 | `src/__tests__/barcodeLogic.test.ts` | Barcode validation, quantity/multipack parsing, Open Food Facts mapping, HTTPS sanitization, household match | 8 |
+| `src/__tests__/recommendationLogic.test.ts` | Expiration-priority ranking, food-safety expired exclusion, duplicate-row deduplication, smart sort/filter | 6 |
 | `src/__tests__/securityRules.test.ts` | Default-deny gate, token locking, household member scoping, blueprint path alignment | 11 |
-| **Total** | **All 7 test suites** | **59** |
+| **Total** | **All 8 test suites** | **65** |
 
 ### Verification Scope Notes
 - Unit tests verify pure domain logic and static invariants in `firestore.rules` and `firebase-blueprint.json`.

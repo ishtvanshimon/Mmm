@@ -12,12 +12,17 @@ import {
   Plus,
   RotateCcw,
   ShoppingBag,
+  Sparkles,
   Trash2,
   UtensilsCrossed,
 } from 'lucide-react';
 import { useInventory } from '../context/InventoryContext';
 import { formatQuantity } from '../lib/inventoryLogic';
 import { evaluateRecipeAvailability } from '../lib/recipeLogic';
+import {
+  evaluateRecipeRecommendation,
+  formatExpiringMatchSummary,
+} from '../lib/recommendationLogic';
 import type { Recipe, RecipeAvailabilitySummary } from '../types/recipe';
 
 interface RecipeDetailViewProps {
@@ -57,6 +62,11 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
   const availability = useMemo(
     () => evaluateRecipeAvailability(recipe, inventoryItems, targetServings),
     [recipe, inventoryItems, targetServings]
+  );
+
+  const recommendation = useMemo(
+    () => evaluateRecipeRecommendation(recipe, inventoryItems, availability),
+    [recipe, inventoryItems, availability]
   );
 
   const totalTime = recipe.preparationTime + recipe.cookingTime;
@@ -152,6 +162,27 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
               <p className="mt-2 text-xs text-[#102B23]/60">
                 Tags: {recipe.tags.join(' · ')}
               </p>
+            )}
+            {recommendation.expiringMatches.length > 0 && (
+              <div
+                className={`mt-3 flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
+                  recommendation.expiringTodayCount > 0
+                    ? 'border-[#C47C62]/30 bg-[#C47C62]/10 text-[#102B23]'
+                    : 'border-[#C6A46A]/35 bg-[#C6A46A]/12 text-[#102B23]'
+                }`}
+              >
+                <Sparkles
+                  className={`w-4 h-4 shrink-0 mt-0.5 ${
+                    recommendation.expiringTodayCount > 0 ? 'text-[#C47C62]' : 'text-[#9E7835]'
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>
+                  <span className="font-semibold">Helps prevent waste:</span> uses{' '}
+                  {formatExpiringMatchSummary(recommendation.expiringMatches, 4)} (FEFO deducts
+                  earliest-expiring batches first).
+                </span>
+              </div>
             )}
           </div>
 

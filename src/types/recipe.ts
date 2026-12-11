@@ -134,7 +134,9 @@ export interface RecipeAvailabilitySummary {
   items: IngredientAvailability[];
 }
 
-export type RecipeReadinessFilter = 'all' | 'ready' | 'missing';
+export type RecipeReadinessFilter = 'all' | 'expiring' | 'ready' | 'missing';
+
+export type RecipeSortMode = 'smart' | 'name_asc';
 
 export interface CookingBatchDeductionRecord {
   itemId: string;

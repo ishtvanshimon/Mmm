@@ -9,8 +9,10 @@ import type {
   RecipeFormInput,
   RecipeIngredient,
   RecipeReadinessFilter,
+  RecipeSortMode,
   RecipeValidationResult,
 } from '../types/recipe';
+import type { RecipeRecommendation } from '../types/recommendation';
 
 const ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
@@ -531,13 +533,17 @@ export function filterAndSortRecipes(
     search?: string;
     category?: string;
     readiness?: RecipeReadinessFilter;
+    sort?: RecipeSortMode;
     availabilityById?: Record<string, RecipeAvailabilitySummary>;
+    recommendationById?: Record<string, RecipeRecommendation>;
   }
 ): Recipe[] {
   const search = (options.search ?? '').trim().toLowerCase();
   const category = options.category ?? 'All';
   const readiness = options.readiness ?? 'all';
+  const sort = options.sort ?? 'name_asc';
   const availabilityById = options.availabilityById ?? {};
+  const recommendationById = options.recommendationById ?? {};
 
   const filtered = recipes.filter((recipe) => {
     if (category !== 'All' && recipe.category !== category) {
@@ -546,7 +552,9 @@ export function filterAndSortRecipes(
 
     if (readiness !== 'all') {
       const summary = availabilityById[recipe.id];
+      const rec = recommendationById[recipe.id];
       const ready = summary?.readyToCook ?? false;
+      if (readiness === 'expiring' && (!rec || rec.expiringMatches.length === 0)) return false;
       if (readiness === 'ready' && !ready) return false;
       if (readiness === 'missing' && ready) return false;
     }
@@ -562,6 +570,23 @@ export function filterAndSortRecipes(
 
     return true;
   });
+
+  if (sort === 'smart') {
+    return [...filtered].sort((a, b) => {
+      const recA = recommendationById[a.id];
+      const recB = recommendationById[b.id];
+      if (recA && recB) {
+        if (recA.score !== recB.score) return recB.score - recA.score;
+        const aSoon = recA.soonestExpirationDays ?? 999;
+        const bSoon = recB.soonestExpirationDays ?? 999;
+        if (aSoon !== bSoon) return aSoon - bSoon;
+        if (recA.missingOrPartialCount !== recB.missingOrPartialCount) {
+          return recA.missingOrPartialCount - recB.missingOrPartialCount;
+        }
+      }
+      return a.normalizedName.localeCompare(b.normalizedName);
+    });
+  }
 
   return [...filtered].sort((a, b) => a.normalizedName.localeCompare(b.normalizedName));
 }
