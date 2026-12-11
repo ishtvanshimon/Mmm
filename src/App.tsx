@@ -25,9 +25,11 @@ const KitchenWorkspace: React.FC = () => {
   const [inventoryIntent, setInventoryIntent] = useState<{
     filterView: InventoryFilterView;
     openAdd: boolean;
+    openScanner: boolean;
   }>({
     filterView: 'all',
     openAdd: false,
+    openScanner: false,
   });
   const [recipeIntent, setRecipeIntent] = useState<{ openAdd: boolean }>({ openAdd: false });
   const [shoppingIntent, setShoppingIntent] = useState<{
@@ -39,10 +41,12 @@ const KitchenWorkspace: React.FC = () => {
     (options?: {
       filterView?: InventoryFilterView;
       openAdd?: boolean;
+      openScanner?: boolean;
     }) => {
       setInventoryIntent({
         filterView: options?.filterView ?? 'all',
         openAdd: Boolean(options?.openAdd),
+        openScanner: Boolean(options?.openScanner),
       });
       setActiveTab('inventory');
     },
@@ -50,7 +54,7 @@ const KitchenWorkspace: React.FC = () => {
   );
 
   const handleConsumeInventoryIntent = useCallback(() => {
-    setInventoryIntent((prev) => ({ ...prev, openAdd: false }));
+    setInventoryIntent((prev) => ({ ...prev, openAdd: false, openScanner: false }));
   }, []);
 
   const handleOpenRecipes = useCallback((options?: { openAdd?: boolean }) => {
@@ -123,6 +127,7 @@ const KitchenWorkspace: React.FC = () => {
           <InventoryView
             initialFilterView={inventoryIntent.filterView}
             openAddOnMount={inventoryIntent.openAdd}
+            openScannerOnMount={inventoryIntent.openScanner}
             onConsumeIntent={handleConsumeInventoryIntent}
           />
         )}

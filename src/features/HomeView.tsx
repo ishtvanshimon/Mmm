@@ -24,6 +24,7 @@ interface HomeViewProps {
   onOpenInventory: (options?: {
     filterView?: InventoryFilterView;
     openAdd?: boolean;
+    openScanner?: boolean;
   }) => void;
   onOpenRecipes: (options?: { openAdd?: boolean }) => void;
   onOpenShopping: (options?: { openAdd?: boolean; openGenerate?: boolean }) => void;
@@ -114,9 +115,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
           {[
             {
               label: 'Scan Barcode',
-              sublabel: 'Phase 6',
+              sublabel: 'Camera & lookup',
               icon: ScanBarcode,
-              onClick: () => onNavigate('inventory'),
+              onClick: () => onOpenInventory({ openScanner: true }),
             },
             {
               label: 'Add Recipe',

@@ -68,6 +68,18 @@ Captured on mobile viewport (`412x915`) showing the core workflows:
       <sub>Expiring single-use invite generation, paired devices list, household switching, and logout.</sub>
     </td>
   </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/09-barcode-lookup.png" alt="Barcode scan and Open Food Facts product match" width="240" /><br />
+      <strong>Barcode Scan & Product Lookup</strong><br />
+      <sub>Live camera scanning or manual EAN/UPC entry matched via Open Food Facts and household barcode memory.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/10-barcode-confirm.png" alt="Confirm scanned batch prefilled form" width="240" /><br />
+      <strong>Confirmation-First Prefill</strong><br />
+      <sub>Review parsed quantity, unit, storage, category, brand, and optional expiry date before saving.</sub>
+    </td>
+  </tr>
 </table>
 
 ---
@@ -75,6 +87,7 @@ Captured on mobile viewport (`412x915`) showing the core workflows:
 ## Tech Stack
 
 - **Frontend**: React 19, TypeScript, Vite 8, Tailwind CSS v4 (`@tailwindcss/vite`), Lucide Icons
+- **Barcode Scanning & Lookup**: Native `BarcodeDetector` API with `@zxing/browser` cross-browser fallback + Open Food Facts API v2
 - **PWA**: `vite-plugin-pwa` with Workbox runtime caching and standalone manifest
 - **Backend & Sync**: Firebase Authentication (Anonymous device auth) + Cloud Firestore (named database configured via Firebase config, real-time `onSnapshot` listeners, atomic `runTransaction` & `writeBatch`)
 - **Validation & Testing**: Vitest, TypeScript (`tsc --noEmit`), ESLint + `@firebase/eslint-plugin-security-rules`
@@ -90,14 +103,14 @@ Captured on mobile viewport (`412x915`) showing the core workflows:
 | **Phase 3** | Household Cookbook & FEFO Cooking | Completed | Shared recipe CRUD & duplication, proportional serving scaling, live ingredient stock checks, `CookRecipeModal` previewing FEFO (First Expired, First Out) batch deductions, and idempotent `CookingTransaction` records. |
 | **Phase 4** | Shared Shopping List & Multi-Use Staples | Completed | Real-time shared list, auto-calculation of missing ingredients from recipes & low-stock items, exact unit-family aggregation, confirmed grocery checkout (`ConfirmPurchaseModal` + `PurchaseTransaction`) creating inventory batches, and **long-term / multiple-use (`isMultiUse`)** availability checks. |
 | **Phase 5** | Weekly Meal Planner | Completed | Monday–Sunday **Lunch** & **Dinner** slots, linked recipes or custom meals, serving adjustments, cumulative chronological FEFO stock readiness across the week, copy previous week, clear week, confirmed cooking links, and one-tap weekly shopping list generation. |
-| **Phase 6** | Barcode Scanning & Product Lookup | Planned | Camera barcode scanning and packaged product lookup to prefill new inventory batches. |
+| **Phase 6** | Barcode Scanning & Product Lookup | Completed | Android mobile-first camera barcode scanner (native `BarcodeDetector` + `@zxing/browser` fallback), flashlight & camera switch controls, manual EAN/UPC entry fallback, Open Food Facts API v2 lookup with deterministic quantity/category mapping, household barcode memory, and confirmation-first prefill into `InventoryFormModal`. |
 | **Phase 7** | Smart Expiration-Priority Suggestions | Planned | Deterministic smart recipe ranking prioritizing ingredients expiring soonest. |
 
 ---
 
 ## Notable Changes & Iterations
 
-During iterative development across Phases 1–5, the following user-driven improvements and fixes were implemented:
+During iterative development across Phases 1–6, the following user-driven improvements and fixes were implemented:
 
 1. **Streamlined Inventory Entry & Filtering (Phase 2 Refinement)**:
    - Simplified the **Add Ingredient** workflow by removing unnecessary Storage Location, Category, Purchase Date, and Notes fields from quick-add friction.
@@ -116,6 +129,10 @@ During iterative development across Phases 1–5, the following user-driven impr
    - Built `MealPlanView` and `MealPlanSlotModal` backed by `/households/{householdId}/mealPlans/{slotId}` with deterministic slot IDs (`mp_<weekStartDate>_<dayOfWeek>_<mealType>`).
    - Updated `GenerateShoppingModal` so multiple weekly slots referencing the same recipe sum their planned servings cleanly instead of overwriting one another.
 
+5. **Camera Barcode Scanning & Open Food Facts Lookup (Phase 6)**:
+   - Built `BarcodeScannerModal` using hardware-accelerated native `BarcodeDetector` on Android Chrome with `@zxing/browser` fallback for cross-browser camera decoding, plus a **Manual Entry** mode for desktop or damaged labels.
+   - Added deterministic product parsing (`src/lib/barcodeLogic.ts`) and Open Food Facts API v2 lookup (`src/services/openFoodFactsService.ts`) with session caching, timeout handling, household barcode memory, strict `https://` image sanitization, and explicit user confirmation in `InventoryFormModal` before saving.
+
 ---
 
 ## Architecture Overview
@@ -129,12 +146,13 @@ During iterative development across Phases 1–5, the following user-driven impr
 ├── vite.config.ts               # Vite + Tailwind v4 + PWA manifest & Workbox config
 └── src/
     ├── App.tsx                  # Workspace shell, providers, and tab routing
-    ├── types/                   # Domain models (household, inventory, recipe, shopping, mealPlan)
+    ├── types/                   # Domain models (household, inventory, barcode, recipe, shopping, mealPlan)
     ├── lib/                     # Pure deterministic logic & Firebase initialization
     │   ├── firebase.ts
     │   ├── firestoreErrors.ts
     │   ├── householdValidation.ts
     │   ├── inventoryLogic.ts
+    │   ├── barcodeLogic.ts
     │   ├── recipeLogic.ts
     │   ├── shoppingLogic.ts
     │   └── mealPlanLogic.ts
@@ -156,6 +174,7 @@ During iterative development across Phases 1–5, the following user-driven impr
   - **Meal Slots**: Deterministic slot IDs (`mp_<weekStartDate>_<dayOfWeek>_<mealType>`) paired with `runTransaction` ensure concurrent edits from paired phones never create duplicate slots for the same day/meal.
 - **Timezone-Safe Calendar Math**: Expiration dates and weekly Monday–Sunday ranges operate on `YYYY-MM-DD` strings and `Date.UTC` arithmetic (`diffCalendarDays`, `getMondayOfWeekIso`, `getWeekDates`) to prevent local DST or UTC offset bugs.
 - **Schema & Rules Synchronicity**: `firebase-blueprint.json`, `firestore.rules`, and frontend validators share strict field allowlists (`hasOnly`), length caps, regex patterns, and server timestamp checks (`request.time`). Every household subcollection enforces `isHouseholdMember(householdId)` and filters list queries by `where('householdId', '==', householdId)`.
+- **Barcode Privacy & Input Hardening**: Open Food Facts API v2 lookups require no API keys or secrets. External product image URLs are strictly validated to `https://` (`<= 500` chars) and rendered with `referrerPolicy="no-referrer"`, camera tracks are stopped immediately upon capture or modal close, and scanned items are never auto-saved without explicit user confirmation.
 - **Security Note**: Always review and audit `firestore.rules` for your specific deployment requirements before sharing an instance broadly.
 
 ---
@@ -171,8 +190,9 @@ Automated tests and static checks are run via Vitest, ESLint, and TypeScript:
 | `src/__tests__/recipeLogic.test.ts` | Recipe validation, serving scaling, exact unit conversions, FEFO deduction planning | 9 |
 | `src/__tests__/shoppingLogic.test.ts` | Shopping aggregation, incompatible units, low-stock needs, `isMultiUse` confirmation actions | 8 |
 | `src/__tests__/mealPlanLogic.test.ts` | Monday week bounds, slot validation, cumulative weekly FEFO readiness, repeated recipes | 5 |
+| `src/__tests__/barcodeLogic.test.ts` | Barcode validation, quantity/multipack parsing, Open Food Facts mapping, HTTPS sanitization, household match | 8 |
 | `src/__tests__/securityRules.test.ts` | Default-deny gate, token locking, household member scoping, blueprint path alignment | 11 |
-| **Total** | **All 6 test suites** | **51** |
+| **Total** | **All 7 test suites** | **59** |
 
 ### Verification Scope Notes
 - Unit tests verify pure domain logic and static invariants in `firestore.rules` and `firebase-blueprint.json`.
@@ -221,8 +241,8 @@ npm run build
 
 If you fork this repository or publish a private copy to a public portfolio while keeping a live demo active:
 
-1. **Keep Local Configs Out of Git History**:
-   - Ensure `firebase-applet-config.json` is listed in `.gitignore` and use `firebase-applet-config.example.json` as the tracked template.
+1. **Keep Local Configs & Internal Artifacts Out of Git History**:
+   - Ensure `firebase-applet-config.json`, `.env*` (except `.env.example`), `.aistudio/`, and `public/assets/aistudio/` remain listed in `.gitignore`, and use `firebase-applet-config.example.json` as the tracked template.
    - If `firebase-applet-config.json` was ever committed in an earlier commit while the repository was private, scrub it from Git history (e.g., via `git filter-repo --path firebase-applet-config.json --invert-paths` or an orphan squash commit) and force-push before switching visibility from **Private** to **Public**.
 2. **Restrict the Browser Firebase API Key (Google Cloud Console)**:
    - Open **APIs & Services → Credentials**, select your Browser API key, set **Application restrictions** to **Websites**, and allowlist only your live demo origin(s) and `http://localhost:3000/*`.

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, ChevronDown, ChevronUp, X } from 'lucide-react';
+import { AlertCircle, ChevronDown, ChevronUp, Package, ScanBarcode, X } from 'lucide-react';
 import { validateInventoryInput } from '../lib/inventoryLogic';
+import type { BarcodePrefillDraft } from '../types/barcode';
 import {
   ALL_DEFAULT_UNITS,
   COOKING_UNITS,
@@ -15,6 +16,8 @@ import {
 interface InventoryFormModalProps {
   open: boolean;
   editingItem?: InventoryItem | null;
+  prefillData?: BarcodePrefillDraft | null;
+  onRequestScan?: () => void;
   onClose: () => void;
   onSubmit: (input: InventoryFormInput, editingId?: string) => Promise<void>;
 }
@@ -24,10 +27,14 @@ const CUSTOM_OPTION = '__custom__';
 export const InventoryFormModal: React.FC<InventoryFormModalProps> = ({
   open,
   editingItem,
+  prefillData,
+  onRequestScan,
   onClose,
   onSubmit,
 }) => {
   const isEditing = Boolean(editingItem);
+  const hasPrefill = Boolean(!editingItem && prefillData);
+  const showPlacementFields = isEditing || hasPrefill;
 
   const [productName, setProductName] = useState('');
   const [categorySelect, setCategorySelect] = useState<string>('Other');
@@ -42,6 +49,9 @@ export const InventoryFormModal: React.FC<InventoryFormModalProps> = ({
   const [minimumStock, setMinimumStock] = useState('');
   const [purchaseDate, setPurchaseDate] = useState('');
   const [brand, setBrand] = useState('');
+  const [barcode, setBarcode] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
+  const [imagePreviewError, setImagePreviewError] = useState(false);
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -49,6 +59,7 @@ export const InventoryFormModal: React.FC<InventoryFormModalProps> = ({
   useEffect(() => {
     if (!open) return;
     setErrorMessage(null);
+    setImagePreviewError(false);
 
     if (editingItem) {
       setProductName(editingItem.productName);
@@ -80,15 +91,52 @@ export const InventoryFormModal: React.FC<InventoryFormModalProps> = ({
       setMinimumStock(editingItem.minimumStock !== undefined ? String(editingItem.minimumStock) : '');
       setPurchaseDate(editingItem.purchaseDate ?? '');
       setBrand(editingItem.brand ?? '');
+      setBarcode(editingItem.barcode ?? '');
+      setImageUrl(editingItem.imageUrl ?? '');
       setNotes(editingItem.notes ?? '');
       setShowMoreDetails(
         Boolean(
           editingItem.minimumStock !== undefined ||
             editingItem.purchaseDate ||
             editingItem.brand ||
+            editingItem.barcode ||
             editingItem.notes
         )
       );
+    } else if (prefillData) {
+      setProductName(prefillData.productName);
+      const isPresetCategory = (INVENTORY_CATEGORIES as readonly string[]).includes(
+        prefillData.category
+      );
+      if (isPresetCategory) {
+        setCategorySelect(prefillData.category);
+        setCustomCategory('');
+      } else {
+        setCategorySelect(CUSTOM_OPTION);
+        setCustomCategory(prefillData.category);
+      }
+
+      setQuantity(String(prefillData.quantity));
+
+      const isPresetUnit = (ALL_DEFAULT_UNITS as readonly string[]).includes(prefillData.unit);
+      if (isPresetUnit) {
+        setUnitSelect(prefillData.unit);
+        setCustomUnit('');
+      } else {
+        setUnitSelect(CUSTOM_OPTION);
+        setCustomUnit(prefillData.unit);
+      }
+
+      setStorageLocation(prefillData.storageLocation);
+      setExpirationDate('');
+      setIsMultiUse(Boolean(prefillData.isMultiUse));
+      setMinimumStock('');
+      setPurchaseDate('');
+      setBrand(prefillData.brand ?? '');
+      setBarcode(prefillData.barcode);
+      setImageUrl(prefillData.imageUrl ?? '');
+      setNotes('');
+      setShowMoreDetails(Boolean(prefillData.brand));
     } else {
       setProductName('');
       setCategorySelect('Other');
@@ -102,10 +150,12 @@ export const InventoryFormModal: React.FC<InventoryFormModalProps> = ({
       setMinimumStock('');
       setPurchaseDate('');
       setBrand('');
+      setBarcode('');
+      setImageUrl('');
       setNotes('');
       setShowMoreDetails(false);
     }
-  }, [open, editingItem]);
+  }, [open, editingItem, prefillData]);
 
   if (!open) return null;
 
@@ -118,14 +168,16 @@ export const InventoryFormModal: React.FC<InventoryFormModalProps> = ({
 
     const payload: InventoryFormInput = {
       productName,
-      category: isEditing ? resolvedCategory : 'Other',
+      category: showPlacementFields ? resolvedCategory : 'Other',
       quantity,
       unit: resolvedUnit,
-      storageLocation: isEditing ? storageLocation : 'Pantry / Cupboard',
+      storageLocation: showPlacementFields ? storageLocation : 'Pantry / Cupboard',
       expirationDate: expirationDate || undefined,
       purchaseDate: isEditing ? purchaseDate || undefined : undefined,
       minimumStock: minimumStock || undefined,
       brand: brand || undefined,
+      barcode: barcode || undefined,
+      imageUrl: imageUrl || undefined,
       notes: isEditing ? notes || undefined : undefined,
       isMultiUse: isMultiUse || undefined,
     };
@@ -168,11 +220,17 @@ export const InventoryFormModal: React.FC<InventoryFormModalProps> = ({
               id="inventory-modal-title"
               className="font-serif text-xl font-semibold text-[#102B23]"
             >
-              {editingItem ? 'Edit Inventory Batch' : 'Add Ingredient'}
+              {editingItem
+                ? 'Edit Inventory Batch'
+                : hasPrefill
+                ? 'Confirm Scanned Batch'
+                : 'Add Ingredient'}
             </h2>
             <p className="mt-0.5 text-xs text-[#102B23]/65">
               {editingItem
                 ? 'Updates this exact batch without creating duplicates.'
+                : hasPrefill
+                ? 'Review the prefilled details and add an optional expiration date before saving.'
                 : 'Adds a new batch so items with different expiration dates stay separate.'}
             </p>
           </div>
@@ -187,6 +245,49 @@ export const InventoryFormModal: React.FC<InventoryFormModalProps> = ({
           </button>
         </div>
 
+        {/* Scanned Product Summary Banner */}
+        {hasPrefill && prefillData && (
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-[#173D30]/15 bg-[#F5F0E6]/75 p-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-[#173D30]/12 bg-[#FFFDF7] flex items-center justify-center">
+                {imageUrl && !imagePreviewError ? (
+                  <img
+                    src={imageUrl}
+                    alt={productName || 'Scanned product'}
+                    referrerPolicy="no-referrer"
+                    onError={() => setImagePreviewError(true)}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <Package className="h-5 w-5 text-[#173D30]/45" aria-hidden="true" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-[#173D30]">
+                  {prefillData.source === 'open_food_facts'
+                    ? 'Prefilled from Open Food Facts'
+                    : prefillData.source === 'household_inventory'
+                    ? 'Prefilled from household inventory'
+                    : 'Manual entry with scanned barcode'}
+                </p>
+                <p className="mt-0.5 font-mono text-xs text-[#102B23]/65 truncate tabular-nums">
+                  {prefillData.barcode}
+                </p>
+              </div>
+            </div>
+            {onRequestScan && (
+              <button
+                type="button"
+                onClick={onRequestScan}
+                disabled={submitting}
+                className="min-h-[40px] shrink-0 rounded-xl border border-[#173D30]/20 bg-[#FFFDF7] px-3 py-1.5 text-xs font-semibold text-[#173D30] hover:bg-[#F5F0E6] transition-colors"
+              >
+                Rescan
+              </button>
+            )}
+          </div>
+        )}
+
         {errorMessage && (
           <div
             role="alert"
@@ -200,9 +301,22 @@ export const InventoryFormModal: React.FC<InventoryFormModalProps> = ({
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           {/* Product Name */}
           <div>
-            <label htmlFor="inv-product-name" className="block text-sm font-medium text-[#102B23]">
-              Product name
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="inv-product-name" className="block text-sm font-medium text-[#102B23]">
+                Product name
+              </label>
+              {!isEditing && !hasPrefill && onRequestScan && (
+                <button
+                  type="button"
+                  onClick={onRequestScan}
+                  disabled={submitting}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#173D30] hover:underline"
+                >
+                  <ScanBarcode className="w-3.5 h-3.5" aria-hidden="true" />
+                  Scan barcode instead
+                </button>
+              )}
+            </div>
             <input
               id="inv-product-name"
               type="text"
@@ -280,7 +394,7 @@ export const InventoryFormModal: React.FC<InventoryFormModalProps> = ({
             </div>
           )}
 
-          {isEditing && (
+          {showPlacementFields && (
             <>
               {/* Storage Location */}
               <div>
@@ -403,8 +517,8 @@ export const InventoryFormModal: React.FC<InventoryFormModalProps> = ({
             >
               <span>
                 {isEditing
-                  ? 'Optional details (brand, low-stock alert, notes)'
-                  : 'Optional details (brand, low-stock alert)'}
+                  ? 'Optional details (brand, barcode, low-stock alert, notes)'
+                  : 'Optional details (brand, barcode, low-stock alert)'}
               </span>
               {showMoreDetails ? (
                 <ChevronUp className="w-4 h-4" />
@@ -465,6 +579,25 @@ export const InventoryFormModal: React.FC<InventoryFormModalProps> = ({
                     value={brand}
                     onChange={(e) => setBrand(e.target.value)}
                     className="mt-1 w-full min-h-[44px] rounded-xl border border-[#173D30]/20 bg-[#FFFDF7] px-3 py-2 text-sm text-[#102B23] focus:border-[#173D30] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="inv-barcode"
+                    className="block text-xs font-medium text-[#102B23]/80"
+                  >
+                    Barcode (EAN / UPC)
+                  </label>
+                  <input
+                    id="inv-barcode"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={64}
+                    placeholder="Optional barcode number"
+                    value={barcode}
+                    onChange={(e) => setBarcode(e.target.value)}
+                    className="mt-1 w-full min-h-[44px] rounded-xl border border-[#173D30]/20 bg-[#FFFDF7] px-3 py-2 font-mono text-sm tabular-nums text-[#102B23] placeholder:font-sans focus:border-[#173D30] focus:outline-none"
                   />
                 </div>
 

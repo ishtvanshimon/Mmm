@@ -210,8 +210,19 @@ export function validateInventoryInput(
   }
 
   const imageUrl = input.imageUrl?.trim() || undefined;
-  if (imageUrl && imageUrl.length > 500) {
-    errors.push('Image URL must be 500 characters or fewer.');
+  if (imageUrl) {
+    if (imageUrl.length > 500) {
+      errors.push('Image URL must be 500 characters or fewer.');
+    } else {
+      try {
+        const parsed = new URL(imageUrl);
+        if (parsed.protocol !== 'https:') {
+          errors.push('Image URL must use https://.');
+        }
+      } catch {
+        errors.push('Image URL must be a valid URL.');
+      }
+    }
   }
 
   const notes = input.notes?.trim() || undefined;
@@ -321,7 +332,7 @@ export function filterAndSortInventory(
       return false;
     }
     if (search) {
-      const haystack = `${item.productName} ${item.brand ?? ''} ${item.category} ${item.notes ?? ''}`.toLowerCase();
+      const haystack = `${item.productName} ${item.brand ?? ''} ${item.category} ${item.barcode ?? ''} ${item.notes ?? ''}`.toLowerCase();
       if (!haystack.includes(search)) {
         return false;
       }

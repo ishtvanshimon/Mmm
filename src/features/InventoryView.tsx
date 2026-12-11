@@ -7,10 +7,12 @@ import {
   Minus,
   Pencil,
   Plus,
+  ScanBarcode,
   Search,
   Trash2,
   X,
 } from 'lucide-react';
+import { BarcodeScannerModal } from '../components/BarcodeScannerModal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { InventoryFormModal } from '../components/InventoryFormModal';
 import { MouseMascot } from '../components/MouseMascot';
@@ -26,6 +28,7 @@ import {
   getQuantityStep,
   isLowStock,
 } from '../lib/inventoryLogic';
+import type { BarcodePrefillDraft } from '../types/barcode';
 import {
   STORAGE_LOCATIONS,
   type InventoryFilterView,
@@ -38,6 +41,7 @@ import {
 interface InventoryViewProps {
   initialFilterView?: InventoryFilterView;
   openAddOnMount?: boolean;
+  openScannerOnMount?: boolean;
   onConsumeIntent?: () => void;
 }
 
@@ -55,6 +59,7 @@ const VIEW_TABS: { id: InventoryFilterView; label: string }[] = [
 export const InventoryView: React.FC<InventoryViewProps> = ({
   initialFilterView = 'all',
   openAddOnMount = false,
+  openScannerOnMount = false,
   onConsumeIntent,
 }) => {
   const { isOnline } = useHousehold();
@@ -74,6 +79,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   const [sortMode, setSortMode] = useState<InventorySortMode>('expiration_asc');
 
   const [formOpen, setFormOpen] = useState(openAddOnMount);
+  const [scannerOpen, setScannerOpen] = useState(openScannerOnMount);
+  const [scannedPrefill, setScannedPrefill] = useState<BarcodePrefillDraft | null>(null);
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<InventoryItem | null>(null);
   const [zeroPromptTarget, setZeroPromptTarget] = useState<InventoryItem | null>(null);
@@ -90,12 +97,20 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   }, [initialFilterView]);
 
   useEffect(() => {
-    if (openAddOnMount) {
+    if (openScannerOnMount) {
       setEditingItem(null);
+      setScannedPrefill(null);
+      setFormOpen(false);
+      setScannerOpen(true);
+      onConsumeIntent?.();
+    } else if (openAddOnMount) {
+      setEditingItem(null);
+      setScannedPrefill(null);
+      setScannerOpen(false);
       setFormOpen(true);
       onConsumeIntent?.();
     }
-  }, [openAddOnMount, onConsumeIntent]);
+  }, [openAddOnMount, openScannerOnMount, onConsumeIntent]);
 
   const filteredItems = useMemo(
     () =>
@@ -112,10 +127,26 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
   const handleOpenAdd = () => {
     setEditingItem(null);
+    setScannedPrefill(null);
+    setFormOpen(true);
+  };
+
+  const handleOpenScanner = () => {
+    setEditingItem(null);
+    setScannedPrefill(null);
+    setFormOpen(false);
+    setScannerOpen(true);
+  };
+
+  const handleConfirmScannedDraft = (draft: BarcodePrefillDraft) => {
+    setScannerOpen(false);
+    setEditingItem(null);
+    setScannedPrefill(draft);
     setFormOpen(true);
   };
 
   const handleOpenEdit = (item: InventoryItem) => {
+    setScannedPrefill(null);
     setEditingItem(item);
     setFormOpen(true);
   };
@@ -292,15 +323,26 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleOpenAdd}
-          disabled={!isOnline}
-          className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#173D30] px-4 py-2.5 text-sm font-semibold text-[#FFFDF7] hover:bg-[#102B23] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          Add Ingredient
-        </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={handleOpenScanner}
+            disabled={!isOnline}
+            className="min-h-[44px] flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-xl border border-[#173D30]/20 bg-[#FFFDF7] px-3.5 py-2.5 text-sm font-semibold text-[#173D30] hover:bg-[#F5F0E6] disabled:opacity-50 transition-colors whitespace-nowrap"
+          >
+            <ScanBarcode className="w-4 h-4" />
+            Scan Barcode
+          </button>
+          <button
+            type="button"
+            onClick={handleOpenAdd}
+            disabled={!isOnline}
+            className="min-h-[44px] flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-xl bg-[#173D30] px-4 py-2.5 text-sm font-semibold text-[#FFFDF7] hover:bg-[#102B23] disabled:opacity-50 transition-colors whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4" />
+            Add Ingredient
+          </button>
+        </div>
       </header>
 
       {feedback && (
@@ -345,7 +387,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             <input
               type="search"
               aria-label="Search inventory"
-              placeholder="Search ingredients, brands, or notes..."
+              placeholder="Search ingredients, brands, barcodes, or notes..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full min-h-[44px] rounded-xl border border-[#173D30]/20 bg-[#FFFDF7] pl-10 pr-9 py-2 text-sm text-[#102B23] placeholder:text-[#102B23]/45 focus:border-[#173D30] focus:outline-none"
@@ -448,14 +490,26 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             Add groceries from your fridge, freezer, or cupboard. Expiration dates are always
             optional, and you can track multiple batches of the same ingredient.
           </p>
-          <button
-            type="button"
-            onClick={handleOpenAdd}
-            className="mt-5 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#173D30] px-5 py-2.5 text-sm font-semibold text-[#FFFDF7] hover:bg-[#102B23] transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            Add First Ingredient
-          </button>
+          <div className="mt-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleOpenScanner}
+              disabled={!isOnline}
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#173D30]/20 bg-[#FFFDF7] px-5 py-2.5 text-sm font-semibold text-[#173D30] hover:bg-[#F5F0E6] disabled:opacity-50 transition-colors"
+            >
+              <ScanBarcode className="w-4 h-4" />
+              Scan Barcode
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenAdd}
+              disabled={!isOnline}
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#173D30] px-5 py-2.5 text-sm font-semibold text-[#FFFDF7] hover:bg-[#102B23] disabled:opacity-50 transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              Add First Ingredient
+            </button>
+          </div>
         </section>
       ) : filteredItems.length === 0 ? (
         <section className="rounded-3xl bg-[#FFFDF7] border border-[#173D30]/12 p-8 text-center">
@@ -621,12 +675,22 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         </ul>
       )}
 
+      <BarcodeScannerModal
+        open={scannerOpen}
+        inventoryItems={items}
+        onClose={() => setScannerOpen(false)}
+        onConfirmDraft={handleConfirmScannedDraft}
+      />
+
       <InventoryFormModal
         open={formOpen}
         editingItem={editingItem}
+        prefillData={scannedPrefill}
+        onRequestScan={handleOpenScanner}
         onClose={() => {
           setFormOpen(false);
           setEditingItem(null);
+          setScannedPrefill(null);
         }}
         onSubmit={handleFormSubmit}
       />
