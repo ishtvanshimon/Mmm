@@ -15,7 +15,7 @@ import {
   type DocumentData,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { auth, db } from '../lib/firebase';
+import { auth, db, runWithOfflineRetry } from '../lib/firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
 import {
   generateHouseholdId,
@@ -35,6 +35,7 @@ import type {
 export class HouseholdServiceError extends Error {
   code:
     | 'ANONYMOUS_AUTH_DISABLED'
+    | 'AUTH_SERVICE_BLOCKED'
     | 'NETWORK_OFFLINE'
     | 'VALIDATION_ERROR'
     | 'INVITE_NOT_FOUND'
@@ -121,6 +122,8 @@ export async function ensureAnonymousSession(): Promise<User> {
     return credential.user;
   } catch (error) {
     const code = (error as { code?: string })?.code ?? '';
+    const message = error instanceof Error ? error.message : String(error ?? '');
+    const lower = message.toLowerCase();
     if (
       code === 'auth/operation-not-allowed' ||
       code === 'auth/admin-restricted-operation'
@@ -128,6 +131,17 @@ export async function ensureAnonymousSession(): Promise<User> {
       throw new HouseholdServiceError(
         'ANONYMOUS_AUTH_DISABLED',
         'Anonymous sign-in is not yet enabled in Firebase Authentication for this project.'
+      );
+    }
+    if (
+      lower.includes('permission denied on the service') ||
+      lower.includes('requests-from-referer') ||
+      lower.includes('referer') ||
+      code === 'auth/unauthorized-domain'
+    ) {
+      throw new HouseholdServiceError(
+        'AUTH_SERVICE_BLOCKED',
+        'Firebase sign-in was blocked by API key website/referrer restrictions or a browser privacy setting that hides the site origin.'
       );
     }
     if (code === 'auth/network-request-failed') {
@@ -138,7 +152,7 @@ export async function ensureAnonymousSession(): Promise<User> {
     }
     throw new HouseholdServiceError(
       'UNKNOWN',
-      error instanceof Error ? error.message : 'Unable to authenticate this device.'
+      message || 'Unable to authenticate this device.'
     );
   }
 }
@@ -163,8 +177,9 @@ export async function createHousehold(params: {
   const userRef = doc(db, 'users', params.uid);
 
   try {
-    await runTransaction(db, async (tx) => {
-      const existingUser = await tx.get(userRef);
+    await runWithOfflineRetry(() =>
+      runTransaction(db, async (tx) => {
+        const existingUser = await tx.get(userRef);
 
       tx.set(householdRef, {
         id: householdId,
@@ -202,7 +217,8 @@ export async function createHousehold(params: {
           updatedAt: serverTimestamp(),
         });
       }
-    });
+      })
+    );
     return householdId;
   } catch (error) {
     if (error instanceof HouseholdServiceError) throw error;
@@ -222,17 +238,19 @@ export async function createInvitationToken(params: {
   const tokenRef = doc(db, 'invitationTokens', tokenId);
 
   try {
-    await runTransaction(db, async (tx) => {
-      tx.set(tokenRef, {
-        tokenId,
-        householdId: params.householdId,
-        householdName: params.householdName,
-        createdByUid: params.createdByUid,
-        status: 'active',
-        expiresAt: Timestamp.fromMillis(expiresAtMillis),
-        createdAt: serverTimestamp(),
-      });
-    });
+    await runWithOfflineRetry(() =>
+      runTransaction(db, async (tx) => {
+        tx.set(tokenRef, {
+          tokenId,
+          householdId: params.householdId,
+          householdName: params.householdName,
+          createdByUid: params.createdByUid,
+          status: 'active',
+          expiresAt: Timestamp.fromMillis(expiresAtMillis),
+          createdAt: serverTimestamp(),
+        });
+      })
+    );
 
     return {
       tokenId,
@@ -256,7 +274,7 @@ export async function previewInvitationToken(rawCode: string): Promise<Invitatio
 
   const tokenRef = doc(db, 'invitationTokens', formatCheck.normalized);
   try {
-    const snap = await getDoc(tokenRef);
+    const snap = await runWithOfflineRetry(() => getDoc(tokenRef));
     if (!snap.exists()) {
       throw new HouseholdServiceError(
         'INVITE_NOT_FOUND',
@@ -294,8 +312,9 @@ export async function redeemInvitationToken(params: {
   const userRef = doc(db, 'users', params.uid);
 
   try {
-    const joinedHouseholdId = await runTransaction(db, async (tx) => {
-      const tokenSnap = await tx.get(tokenRef);
+    const joinedHouseholdId = await runWithOfflineRetry(() =>
+      runTransaction(db, async (tx) => {
+        const tokenSnap = await tx.get(tokenRef);
       if (!tokenSnap.exists()) {
         throw new HouseholdServiceError(
           'INVITE_NOT_FOUND',
@@ -361,7 +380,8 @@ export async function redeemInvitationToken(params: {
       }
 
       return token.householdId;
-    });
+      })
+    );
 
     return joinedHouseholdId;
   } catch (error) {
@@ -498,8 +518,9 @@ export async function switchHousehold(params: {
   const userRef = doc(db, 'users', params.uid);
 
   try {
-    const result = await runTransaction(db, async (tx) => {
-      const tokenSnap = await tx.get(tokenRef);
+    const result = await runWithOfflineRetry(() =>
+      runTransaction(db, async (tx) => {
+        const tokenSnap = await tx.get(tokenRef);
       if (!tokenSnap.exists()) {
         throw new HouseholdServiceError(
           'INVITE_NOT_FOUND',
@@ -632,7 +653,8 @@ export async function switchHousehold(params: {
         householdId: token.householdId,
         householdName: token.householdName,
       };
-    });
+      })
+    );
 
     return result;
   } catch (error) {
@@ -643,12 +665,16 @@ export async function switchHousehold(params: {
 
 export function subscribeToUserProfile(
   uid: string,
-  onData: (profile: UserProfile | null) => void
+  onData: (profile: UserProfile | null) => void,
+  onServerSync?: () => void
 ): Unsubscribe {
   const path = `users/${uid}`;
   return onSnapshot(
     doc(db, 'users', uid),
     (snapshot) => {
+      if (!snapshot.metadata.fromCache) {
+        onServerSync?.();
+      }
       if (!snapshot.exists()) {
         onData(null);
         return;
@@ -663,12 +689,16 @@ export function subscribeToUserProfile(
 
 export function subscribeToHousehold(
   householdId: string,
-  onData: (household: Household | null) => void
+  onData: (household: Household | null) => void,
+  onServerSync?: () => void
 ): Unsubscribe {
   const path = `households/${householdId}`;
   return onSnapshot(
     doc(db, 'households', householdId),
     (snapshot) => {
+      if (!snapshot.metadata.fromCache) {
+        onServerSync?.();
+      }
       if (!snapshot.exists()) {
         onData(null);
         return;

@@ -4,6 +4,7 @@ import { MouseMascot } from '../components/MouseMascot';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { useHousehold } from '../context/HouseholdContext';
 import { db } from '../lib/firebase';
+import { formatUserFacingFirestoreError } from '../lib/firestoreErrors';
 import {
   getDefaultDeviceLabel,
   normalizeInvitationCode,
@@ -65,7 +66,7 @@ export const OnboardingView: React.FC = () => {
       await createHousehold(nameCheck.normalized, labelCheck.normalized);
     } catch (error) {
       setErrorMessage(
-        error instanceof Error ? error.message : 'Could not create household. Please try again.'
+        formatUserFacingFirestoreError(error, 'Could not create household. Please try again.')
       );
     } finally {
       setSubmitting(false);
@@ -94,7 +95,7 @@ export const OnboardingView: React.FC = () => {
       setPreviewedToken(token);
     } catch (error) {
       setErrorMessage(
-        error instanceof Error ? error.message : 'Unable to verify invitation code.'
+        formatUserFacingFirestoreError(error, 'Unable to verify invitation code.')
       );
     } finally {
       setCheckingCode(false);
@@ -127,7 +128,7 @@ export const OnboardingView: React.FC = () => {
       await joinHousehold(codeCheck.normalized, labelCheck.normalized);
     } catch (error) {
       setErrorMessage(
-        error instanceof Error ? error.message : 'Could not join household. Please try again.'
+        formatUserFacingFirestoreError(error, 'Could not join household. Please try again.')
       );
     } finally {
       setSubmitting(false);
@@ -188,6 +189,51 @@ export const OnboardingView: React.FC = () => {
                   </li>
                   <li>Go to <strong>Authentication</strong> → <strong>Sign-in method</strong>.</li>
                   <li>Select <strong>Anonymous</strong>, toggle <strong>Enable</strong>, and save.</li>
+                </ol>
+
+                <button
+                  type="button"
+                  onClick={() => void retryAuthentication()}
+                  className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#173D30] px-4 py-3 text-sm font-medium text-[#FFFDF7] hover:bg-[#102B23] transition-colors"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  Retry Connection
+                </button>
+              </div>
+            ) : authError?.code === 'AUTH_SERVICE_BLOCKED' ? (
+              <div className="space-y-4">
+                <div className="flex items-start gap-3 text-[#C47C62]">
+                  <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+                  <div>
+                    <h2 className="font-serif text-xl font-semibold text-[#102B23]">
+                      Sign-In Blocked by Key Restriction
+                    </h2>
+                    <p className="mt-1 text-sm text-[#102B23]/80 leading-relaxed">
+                      Firebase rejected authentication with “Permission denied on the service.”
+                      This happens when your Google Cloud API key blocks this address or when a
+                      browser hides the page referrer.
+                    </p>
+                  </div>
+                </div>
+
+                <ol className="rounded-2xl bg-[#F5F0E6] p-4 space-y-2 text-sm text-[#102B23]/85 list-decimal list-inside">
+                  <li>
+                    Open this link in standard <strong>Google Chrome</strong> (avoid in-app browsers
+                    like WhatsApp/Messenger or strict referrer-blocking modes).
+                  </li>
+                  <li>
+                    In Google Cloud Console → <strong>APIs &amp; Services → Credentials</strong>,
+                    verify your browser API key allows{' '}
+                    <span className="font-mono text-xs break-all">
+                      {typeof window !== 'undefined' ? `${window.location.origin}/*` : 'this app URL'}
+                    </span>{' '}
+                    under Website restrictions.
+                  </li>
+                  <li>
+                    Under API restrictions, make sure <strong>Identity Toolkit API</strong>,{' '}
+                    <strong>Token Service API</strong>, and <strong>Cloud Firestore API</strong> are
+                    enabled.
+                  </li>
                 </ol>
 
                 <button

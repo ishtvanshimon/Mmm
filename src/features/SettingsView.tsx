@@ -14,6 +14,7 @@ import {
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { useHousehold } from '../context/HouseholdContext';
+import { formatUserFacingFirestoreError } from '../lib/firestoreErrors';
 import {
   buildInvitationLink,
   normalizeInvitationCode,
@@ -91,7 +92,7 @@ export const SettingsView: React.FC = () => {
     } catch (error) {
       showFeedback(
         'error',
-        error instanceof Error ? error.message : 'Unable to update household name.'
+        formatUserFacingFirestoreError(error, 'Unable to update household name.')
       );
     } finally {
       setSavingHousehold(false);
@@ -112,7 +113,7 @@ export const SettingsView: React.FC = () => {
     } catch (error) {
       showFeedback(
         'error',
-        error instanceof Error ? error.message : 'Unable to update device label.'
+        formatUserFacingFirestoreError(error, 'Unable to update device label.')
       );
     } finally {
       setSavingDevice(false);
@@ -135,7 +136,7 @@ export const SettingsView: React.FC = () => {
     } catch (error) {
       showFeedback(
         'error',
-        error instanceof Error ? error.message : 'Could not create invitation token.'
+        formatUserFacingFirestoreError(error, 'Could not create invitation token.')
       );
     } finally {
       setGeneratingInvite(false);
@@ -155,7 +156,7 @@ export const SettingsView: React.FC = () => {
     } catch (error) {
       showFeedback(
         'error',
-        error instanceof Error ? error.message : 'Could not revoke invitation token.'
+        formatUserFacingFirestoreError(error, 'Could not revoke invitation token.')
       );
     } finally {
       setRevokingTokenId((curr) => (curr === tokenId ? null : curr));
@@ -216,7 +217,7 @@ export const SettingsView: React.FC = () => {
     } catch (error) {
       showFeedback(
         'error',
-        error instanceof Error ? error.message : 'Unable to verify invitation code.'
+        formatUserFacingFirestoreError(error, 'Unable to verify invitation code.')
       );
     } finally {
       setCheckingSwitchCode(false);
@@ -266,7 +267,7 @@ export const SettingsView: React.FC = () => {
       setConfirmSwitchOpen(false);
       showFeedback(
         'error',
-        error instanceof Error ? error.message : 'Unable to switch households.'
+        formatUserFacingFirestoreError(error, 'Unable to switch households.')
       );
     } finally {
       setSwitchingHousehold(false);
@@ -286,7 +287,7 @@ export const SettingsView: React.FC = () => {
       setConfirmLeave(false);
       showFeedback(
         'error',
-        error instanceof Error ? error.message : 'Unable to log out of household.'
+        formatUserFacingFirestoreError(error, 'Unable to log out of household.')
       );
       setLeaving(false);
     }

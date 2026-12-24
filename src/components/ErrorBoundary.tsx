@@ -1,5 +1,6 @@
 import React from 'react';
 import { RefreshCw } from 'lucide-react';
+import { formatUserFacingFirestoreError } from '../lib/firestoreErrors';
 import { MouseMascot } from './MouseMascot';
 
 interface ErrorBoundaryState {
@@ -17,15 +18,10 @@ export class ErrorBoundary extends React.Component<
   }
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    let displayMessage = error.message || 'An unexpected error occurred.';
-    try {
-      const parsed = JSON.parse(error.message) as { error?: string; operationType?: string; path?: string };
-      if (parsed && parsed.error) {
-        displayMessage = `${parsed.error} (${parsed.operationType ?? 'operation'} on ${parsed.path ?? 'data'})`;
-      }
-    } catch {
-      // Standard error string
-    }
+    const displayMessage = formatUserFacingFirestoreError(
+      error,
+      'An unexpected error occurred.'
+    );
     return { hasError: true, message: displayMessage };
   }
 

@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
-import { auth, testFirestoreConnection } from '../lib/firebase';
+import { auth, reconnectFirestore, testFirestoreConnection } from '../lib/firebase';
 import { extractInvitationTokenFromSearch } from '../lib/householdValidation';
 import {
   createHousehold as createHouseholdService,
@@ -39,10 +39,12 @@ interface HouseholdContextValue {
   invitations: InvitationToken[];
   syncStatus: SyncStatus;
   isOnline: boolean;
+  connectionOk: boolean;
   isTransitioningHousehold: boolean;
   pendingInviteCode: string | null;
   clearPendingInviteCode: () => void;
   retryAuthentication: () => Promise<void>;
+  retryConnection: () => Promise<boolean>;
   createHousehold: (householdName: string, deviceLabel: string) => Promise<void>;
   previewInvitation: (code: string) => Promise<InvitationToken>;
   joinHousehold: (code: string, deviceLabel: string) => Promise<void>;
@@ -101,9 +103,29 @@ export const HouseholdProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   }, []);
 
+  const retryConnection = useCallback(async () => {
+    const res = await reconnectFirestore();
+    setConnectionOk(!res.offline);
+    return !res.offline;
+  }, []);
+
   useEffect(() => {
+    let cancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
     testFirestoreConnection().then((res) => {
+      if (cancelled) return;
       setConnectionOk(!res.offline);
+      if (res.offline && typeof navigator !== 'undefined' && navigator.onLine) {
+        retryTimer = setTimeout(() => {
+          if (cancelled) return;
+          void reconnectFirestore().then((retryRes) => {
+            if (!cancelled) {
+              setConnectionOk(!retryRes.offline);
+            }
+          });
+        }, 2500);
+      }
     });
 
     const unsubAuth = onAuthStateChanged(auth, (firebaseUser) => {
@@ -116,8 +138,40 @@ export const HouseholdProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
     });
 
-    return () => unsubAuth();
+    return () => {
+      cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
+      unsubAuth();
+    };
   }, [authenticate]);
+
+  useEffect(() => {
+    if (!isOnline) {
+      return;
+    }
+    if (!connectionOk) {
+      void retryConnection();
+    }
+  }, [isOnline, connectionOk, retryConnection]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof window === 'undefined') {
+      return;
+    }
+
+    const handleResume = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine && !connectionOk) {
+        void retryConnection();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleResume);
+    window.addEventListener('focus', handleResume);
+    return () => {
+      document.removeEventListener('visibilitychange', handleResume);
+      window.removeEventListener('focus', handleResume);
+    };
+  }, [connectionOk, retryConnection]);
 
   useEffect(() => {
     if (!user) {
@@ -127,10 +181,14 @@ export const HouseholdProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
 
     setProfileReady(false);
-    const unsubProfile = subscribeToUserProfile(user.uid, (profile) => {
-      setUserProfile(profile);
-      setProfileReady(true);
-    });
+    const unsubProfile = subscribeToUserProfile(
+      user.uid,
+      (profile) => {
+        setUserProfile(profile);
+        setProfileReady(true);
+      },
+      () => setConnectionOk(true)
+    );
 
     const unsubInvites = subscribeToCreatedInvitations(user.uid, (tokens) => {
       setRawInvitations(tokens);
@@ -154,9 +212,13 @@ export const HouseholdProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       return;
     }
 
-    const unsubHousehold = subscribeToHousehold(householdId, (hh) => {
-      setHousehold(hh);
-    });
+    const unsubHousehold = subscribeToHousehold(
+      householdId,
+      (hh) => {
+        setHousehold(hh);
+      },
+      () => setConnectionOk(true)
+    );
 
     return () => unsubHousehold();
   }, [user, userProfile?.householdId, isTransitioningHousehold]);
@@ -214,7 +276,9 @@ export const HouseholdProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const withSync = useCallback(async <T,>(task: () => Promise<T>): Promise<T> => {
     setSyncingCount((c) => c + 1);
     try {
-      return await task();
+      const result = await task();
+      setConnectionOk(true);
+      return result;
     } finally {
       setSyncingCount((c) => Math.max(0, c - 1));
     }
@@ -350,10 +414,12 @@ export const HouseholdProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     invitations,
     syncStatus,
     isOnline,
+    connectionOk,
     isTransitioningHousehold,
     pendingInviteCode,
     clearPendingInviteCode,
     retryAuthentication: authenticate,
+    retryConnection,
     createHousehold,
     previewInvitation,
     joinHousehold,

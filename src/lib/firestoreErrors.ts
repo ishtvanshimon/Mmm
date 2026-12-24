@@ -26,6 +26,12 @@ export interface FirestoreErrorInfo {
   };
 }
 
+export {
+  extractFirestoreErrorMessage,
+  formatUserFacingFirestoreError,
+  isFirestoreOfflineError,
+} from './firestoreErrorHelpers';
+
 export function handleFirestoreError(
   error: unknown,
   operationType: OperationType,
