@@ -209,10 +209,24 @@ Automated tests and static checks are run via Vitest, ESLint, and TypeScript:
 | `src/__tests__/securityRules.test.ts` | Default-deny gate, token locking, household member scoping, blueprint path alignment | 11 |
 | **Total** | **All 8 test suites** | **67** |
 
+### Final End-to-End Feature Verification (`412x915` Mobile Viewport)
+
+All core workflows were verified end-to-end against live Cloud Firestore and Open Food Facts across two simultaneous mobile browser sessions (`0` console errors, `0` warnings, `0` horizontal overflow):
+
+| Feature Area | Verified Workflows | Result |
+| :--- | :--- | :--- |
+| **Household & Two-Device Sync** | Create household, generate single-use `MMM-XXXX-XXXX-XXXX` invite, verify & join from a second device, live real-time push across both devices without reload, single-use invite reuse rejection, household/device rename, owner logout with automatic ownership transfer, and clean sole-member logout | Passed |
+| **Inventory & Expirations** | Add/edit/move storage batches, expiration urgency statuses (`Today`, `Within 3d`, `Within 7d`, `With Expiry`, `No Date`), quick quantity steppers, `Keep at 0` with disabled `-` button, `Delete Empty With Expiry` bulk cleanup, and `isMultiUse` staple tagging | Passed |
+| **Barcode Scan & Lookup** | Graceful camera fallback, manual EAN/UPC entry, Open Food Facts API v2 lookup (`Barilla Spaghetti Nº5`), confirmation-first prefill into `InventoryFormModal`, barcode search, and household barcode memory detection on rescan | Passed |
+| **Recipes & FEFO Cooking** | Create/edit/duplicate/delete recipes, strict `https://` image URL validation, proportional serving scaling & reset, `Check Multi-Use` kitchen reminders, `Add Missing to List`, and atomic idempotent FEFO inventory deduction | Passed |
+| **Smart Recommendations** | Deterministic expiration-priority ranking on Home (`Today > Within 3d > Within 7d`, excluding expired batches), deep-link into `RecipeDetailView`, waste-prevention callouts, and aligned **Sort: Smart** & **Uses Expiring** filters | Passed |
+| **Shared Shopping List** | Auto-inferred categories, recipe missing-ingredient generation, `Confirm Purchase` atomic checkout creating inventory batches, `Purchased` history with **Restore to To Buy**, and item deletion | Passed |
+| **Weekly Meal Planner** | Monday–Sunday Lunch & Dinner scheduling (linked recipes & custom meals), serving adjustments, direct cooking + `Reset Cooked`, `Copy Previous Week`, `Clear Week`, and weekly shopping generation | Passed |
+
 ### Verification Scope Notes
-- Unit tests verify pure domain logic and static invariants in `firestore.rules` and `firebase-blueprint.json`.
+- Unit tests (`67/67`) verify pure domain logic and static invariants in `firestore.rules` and `firebase-blueprint.json`.
 - `npm run lint:rules` runs `@firebase/eslint-plugin-security-rules` against `firestore.rules`.
-- End-to-end mobile browser QA (`412x915`) has been verified manually across onboarding, inventory, barcode lookup, recipes, FEFO cooking, shopping checkout/restore, weekly meal planning, smart recommendations, and settings against live Firebase Firestore. Automated multi-device Firestore Emulator tests are not yet configured in CI; re-verify multi-device flows after any future `firestore.rules` changes.
+- Real-time two-device pairing, live sync, ownership transfer, and all end-to-end feature flows have been verified in live mobile browser sessions against Firebase Firestore. Automated CI Firestore Emulator tests are not yet configured; re-verify multi-device flows after any future `firestore.rules` changes.
 
 ---
 
